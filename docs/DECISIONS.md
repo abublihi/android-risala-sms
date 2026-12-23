@@ -13,4 +13,6 @@
 - **Standing like a laptop, an open chat takes the whole width**: messages above the fold, writing below it.
 - **Suspicious messages are never deleted by themselves**, because the warning can be wrong. Blocked senders' messages go after 30 days.
 - **A phone without a screen lock opens the app even when the app lock is on**, so that removing the PIN does not shut the messages away.
+- **Pictures of a private chat are locked files** (`files/vault`), and new ones go there without touching the phone's shared store. Nothing leaves the private chats before the shared store has it, and nothing is deleted from the shared store before it is locked away.
+- **Group picture messages are not grouped yet**: they show under the person who sent them. Backups hold texts only.
 - **A message is known by its number and its date.** Android gives the number of a deleted message to a later one, so the number alone once put new messages under another person.

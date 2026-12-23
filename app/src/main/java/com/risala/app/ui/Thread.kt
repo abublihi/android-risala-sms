@@ -2,6 +2,7 @@ package com.risala.app.ui
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.telephony.SmsMessage
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -262,7 +263,10 @@ fun Bubble(m: Msg, last: Boolean, q: String, on: Boolean, onLink: (String) -> Un
             Modifier.padding(start = if (m.mine) 44.dp else 0.dp, end = if (m.mine) 0.dp else 44.dp).widthIn(max = 460.dp).clip(shape).background(if (m.mine) cs.primaryContainer else cs.surfaceContainerLowest)
                 .then(if (m.mine) Modifier else Modifier.border(1.dp, cs.outlineVariant, shape)).combinedClickable(onLongClick = onLong, onLongClickLabel = l.t("Options", "خيارات"), onClick = {}).padding(horizontal = 16.dp, vertical = 9.dp),
         ) {
-            m.media?.let { u -> Picture(u, Modifier.padding(top = 4.dp, bottom = 6.dp).fillMaxWidth().heightIn(max = 260.dp).clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = l.t("Open the picture", "فتح الصورة")) { onPicture(u) }) }
+            com.risala.app.data.Att.read(m.media).forEach { a ->
+                if (a.image) Picture(a.uri, Modifier.padding(top = 4.dp, bottom = 6.dp).fillMaxWidth().heightIn(max = 260.dp).clip(RoundedCornerShape(14.dp)).clickable(onClickLabel = l.t("Open the picture", "فتح الصورة")) { onPicture(a.uri) })
+                else FileCard(a, fg)
+            }
             if (m.body.isNotEmpty()) Text(linkedText(m, q, on, onLink), fontSize = 15.5.sp, lineHeight = 24.sp, color = fg, style = TextStyle(textDirection = TextDirection.Content))
             if (last || m.status == St.FAILED || m.star) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 if (m.star) Icon(Ic.starFilled, l.t("Kept", "مميزة"), Modifier.size(12.dp), tint = t.gold)
@@ -286,16 +290,27 @@ private fun linkedText(m: Msg, q: String, on: Boolean, onLink: (String) -> Unit)
     }.toAnnotatedString()
 }
 
+/** A video, a voice note, a contact or another file: the phone's own apps open it. */
+@Composable
+private fun FileCard(a: com.risala.app.data.Att, fg: Color) {
+    val l = LocalLang.current; val cs = MaterialTheme.colorScheme; val st = LocalStore.current; val ctx = LocalContext.current; val scope = rememberCoroutineScope()
+    val name = when { a.type.startsWith("video/") -> l.t("Video", "فيديو"); a.type.startsWith("audio/") -> l.t("Sound", "مقطع صوتي"); "vcard" in a.type -> l.t("Contact", "جهة اتصال"); else -> l.t("File", "ملف") }
+    val locked = a.uri.startsWith("vault:"); var note by remember { mutableStateOf<String?>(null) }
+    Row(Modifier.padding(vertical = 5.dp).clip(RoundedCornerShape(14.dp)).background(cs.surfaceVariant).clickable(role = Role.Button, onClickLabel = l.t("Open", "فتح")) {
+        // Opening hands the file to another app, so a private one has to leave the private chats first.
+        if (locked) note = l.t("Move the chat back to Chats to open it", "أعد المحادثة إلى القائمة لفتحه")
+        else scope.launch { if (!com.risala.app.sms.Mms.open(ctx, st.bytes(a.uri), a.type)) note = l.t("No app on this phone opens it", "لا يوجد في هاتفك تطبيق يفتحه") }
+    }.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Icon(Ic.file, null, Modifier.size(24.dp), tint = cs.primary)
+        Column { Text(name, fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurface); Text(note ?: l.t("Tap to open", "اضغط لفتحه"), fontSize = 12.5.sp, lineHeight = 18.sp, color = cs.onSurfaceVariant) }
+    }
+}
+
 @Composable
 fun Picture(uri: String, modifier: Modifier) {
-    val ctx = LocalContext.current; val l = LocalLang.current
+    val l = LocalLang.current; val st = LocalStore.current
     val bmp by produceState<android.graphics.Bitmap?>(null, uri) {
-        value = withContext(Dispatchers.IO) { runCatching {
-            val u = Uri.parse(uri); val o = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            ctx.contentResolver.openInputStream(u)?.use { android.graphics.BitmapFactory.decodeStream(it, null, o) }
-            var k = 1; while (maxOf(o.outWidth, o.outHeight) / (k * 2) >= 1200) k *= 2
-            ctx.contentResolver.openInputStream(u)?.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = k }) }
-        }.getOrNull() }
+        value = st.bytes(uri)?.let { withContext(Dispatchers.Default) { com.risala.app.data.Pictures.decode(it, 1200) } }
     }
     val b = bmp
     if (b != null) Image(b.asImageBitmap(), l.t("Picture", "صورة"), modifier, contentScale = ContentScale.Crop)
@@ -303,13 +318,17 @@ fun Picture(uri: String, modifier: Modifier) {
 }
 
 @Composable
-private fun PictureView(uri: String, onClose: () -> Unit) {
+fun PictureView(uri: String, onClose: () -> Unit) {
     val l = LocalLang.current
     androidx.compose.ui.window.Dialog(onClose, androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxSize().background(Color.Black).clickable(onClickLabel = l.t("Close", "إغلاق"), onClick = onClose), contentAlignment = Alignment.Center) {
-            val ctx = LocalContext.current
-            val b by produceState<android.graphics.Bitmap?>(null, uri) { value = withContext(Dispatchers.IO) { runCatching { ctx.contentResolver.openInputStream(Uri.parse(uri))?.use { android.graphics.BitmapFactory.decodeStream(it) } }.getOrNull() } }
+            val ctx = LocalContext.current; val st = LocalStore.current; val scope = rememberCoroutineScope(); var saved by remember { mutableStateOf(false) }
+            val b by produceState<android.graphics.Bitmap?>(null, uri) { value = st.bytes(uri)?.let { withContext(Dispatchers.Default) { com.risala.app.data.Pictures.decode(it, 2400) } } }
             b?.let { Image(it.asImageBitmap(), l.t("Picture", "صورة"), Modifier.fillMaxSize(), contentScale = ContentScale.Fit) }
+            // Android 10 and later let an app add to the gallery without asking for anything.
+            if (Build.VERSION.SDK_INT >= 29 && b != null) Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(20.dp).clip(RoundedCornerShape(26.dp)).background(Color(0xCC1E2622)).clickable(enabled = !saved, role = Role.Button) { scope.launch { st.bytes(uri)?.let { saved = com.risala.app.sms.Mms.toGallery(ctx, it) } } }.heightIn(min = 48.dp).padding(horizontal = 24.dp, vertical = 12.dp)) {
+                Text(if (saved) l.t("Saved to the gallery", "حُفظت في الاستوديو") else l.t("Save to the gallery", "حفظ في الاستوديو"), fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+            }
         }
     }
 }
@@ -495,7 +514,7 @@ private fun MessageMenu(vm: AppVm, m: Msg, onClose: () -> Unit) {
         Text(l.dow(Lang.at(m.date).toLocalDate()) + " " + l.full(Lang.at(m.date).toLocalDate()) + " · " + l.time(m.date), Modifier.padding(horizontal = 6.dp), fontSize = 14.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold)
         Text(l.other(Lang.at(m.date).toLocalDate()), Modifier.padding(horizontal = 6.dp).padding(bottom = 10.dp), fontSize = 13.sp, lineHeight = 19.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         DCard {
-            if (m.status == St.FAILED && m.mine) MenuRow(Ic.repeat, l.t("Send again", "إعادة الإرسال")) { st.launch { st.delete(listOf(IdProv(m.id, m.provId, m.mms, m.threadId))); if (m.media != null) Mms.send(st, m.address, m.body, Uri.parse(m.media), m.sub) else Sender.send(st, m.address, m.body, m.sub) }; onClose() }
+            if (m.status == St.FAILED && m.mine) MenuRow(Ic.repeat, l.t("Send again", "إعادة الإرسال")) { st.launch { val pic = com.risala.app.data.Att.read(m.media).firstOrNull { it.image }; if (pic != null) Mms.send(st, m.address, m.body, Uri.parse(pic.uri), m.sub) else Sender.send(st, m.address, m.body, m.sub); st.delete(listOf(IdProv(m.id, m.provId, m.mms, m.threadId))) }; onClose() }
             m.code?.let { c -> MenuRow(Ic.key, l.t("Copy the code", "نسخ الرمز")) { Notifier.copy(ctx, c); vm.toast = l.t("Copied", "نُسخ الرمز"); onClose() } }
             if (m.body.isNotEmpty()) MenuRow(Ic.copy, l.t("Copy the text", "نسخ النص")) { ctx.getSystemService(android.content.ClipboardManager::class.java)?.setPrimaryClip(android.content.ClipData.newPlainText("message", m.body)); vm.toast = l.t("Copied", "نُسخ النص"); onClose() }
             if (m.body.isNotEmpty()) MenuRow(Ic.share, l.t("Forward", "إعادة توجيه")) { onClose(); vm.open(Page(Page.Kind.NEW, b = m.body), space.wide) }

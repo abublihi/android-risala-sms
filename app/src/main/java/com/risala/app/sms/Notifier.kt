@@ -65,7 +65,7 @@ object Notifier {
         val hiddenText = l.t("New message", "رسالة جديدة")
         val body = when {
             cat == Cat.SCAM -> l.t("Suspicious message. Open it with care.", "رسالة مشبوهة، افتحها بحذر.")
-            m.body.isBlank() && m.media != null -> l.t("Picture", "صورة")
+            m.body.isBlank() && m.media != null -> if (com.risala.app.data.Att.read(m.media).any { it.image }) l.t("Picture", "صورة") else l.t("File", "ملف مرفق")
             else -> m.body
         }
         fun base(channel: String) = NotificationCompat.Builder(ctx, channel).setSmallIcon(R.drawable.ic_notification).setColor(0xFF0E7C66.toInt()).setAutoCancel(true)
@@ -108,7 +108,7 @@ object Notifier {
         simple(st, 900_001, l.t("Message not sent", "لم تُرسل الرسالة"), l.t("Open the chat to try again.", "افتح المحادثة وحاول مرة أخرى."))
     }
     suspend fun mmsWaiting(st: Store, from: String?) {
-        val l = st.prefs.now.lang; val name = from?.let { st.contacts.find(it)?.name ?: it } ?: ""
+        val l = st.prefs.now.lang; val hide = from != null && st.prefs.now.privateOn && st.vault.has(com.risala.app.core.Norm.phoneKey(from)); val name = from?.takeIf { !hide }?.let { st.contacts.find(it)?.name ?: it } ?: ""
         simple(st, 900_002, name.ifEmpty { l.t("Picture message", "رسالة مصورة") }, l.t("A picture message could not be downloaded. Check mobile data.", "تعذر تنزيل رسالة مصورة. تأكد من بيانات الجوال."))
     }
 

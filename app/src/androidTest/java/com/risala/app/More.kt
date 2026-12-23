@@ -13,7 +13,9 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.risala.app.core.Norm
 import com.risala.app.core.Pdu
+import com.risala.app.data.Att
 import com.risala.app.data.Backup
+import com.risala.app.data.Pictures
 import com.risala.app.data.Sched
 import com.risala.app.data.St
 import com.risala.app.sms.Mms
@@ -67,10 +69,23 @@ class More {
             val bmp = Bitmap.createBitmap(640, 420, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(14, 124, 102)); android.graphics.Canvas(this).drawCircle(320f, 210f, 120f, android.graphics.Paint().apply { color = Color.rgb(246, 232, 199) }) }
             val jpg = ByteArrayOutputStream().also { bmp.compress(Bitmap.CompressFormat.JPEG, 90, it) }.toByteArray()
             val pdu = Pdu.send(listOf("0500000001"), listOf(Pdu.Part("image/jpeg", "image.jpg", jpg), Pdu.Part("text/plain", "text.txt", "شوف الصورة".toByteArray())), "T77")
-            val m = runBlocking { Mms.keep(st, Pdu.message(pdu)!!, fahad) }
+            val m = runBlocking { Mms.keep(st, Pdu.message(pdu)!!, fahad) }!!
             h.ok("a picture message is stored in the phone", m.media != null && count(null, Telephony.Mms.CONTENT_URI) == 1, m.media)
-            h.ok("its picture can be read back", m.media?.let { u -> cr.openInputStream(Uri.parse(u))!!.use { it.readBytes().size } } == jpg.size)
+            h.ok("its picture can be read back", runBlocking { st.bytes(Att.read(m.media).single().uri) }?.size == jpg.size)
             h.until("the picture's text") { h.shows("شوف الصورة") }; h.ok("it is in the same conversation", m.threadId == thread)
+        }
+        h.step("06-video-and-two-pictures") {
+            fun jpg(c: Int) = ByteArrayOutputStream().also { Bitmap.createBitmap(300, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(c) }.compress(Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray()
+            val pdu = Pdu.send(listOf("0500000001"), listOf(Pdu.Part("image/jpeg", "a.jpg", jpg(Color.rgb(47, 95, 134))), Pdu.Part("image/jpeg", "b.jpg", jpg(Color.rgb(163, 40, 90))), Pdu.Part("video/mp4", "c.mp4", ByteArray(2000) { 7 })), "T78")
+            val m = runBlocking { Mms.keep(st, Pdu.message(pdu)!!, fahad) }!!; h.ok("two pictures and a video are all kept", Att.read(m.media).map { it.type } == listOf("image/jpeg", "image/jpeg", "video/mp4"), m.media)
+            h.until("the video") { h.shows("فيديو") }
+        }
+        h.step("06-photo-turned", false) {
+            val f = File(h.ctx.cacheDir, "turned.jpg"); f.outputStream().use { Bitmap.createBitmap(300, 200, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.JPEG, 80, it) }
+            android.media.ExifInterface(f.path).apply { setAttribute("Orientation", "6"); saveAttributes() }
+            h.ok("a photo taken upright is shown and sent upright", Pictures.decode(f.readBytes(), 1000)!!.let { it.height > it.width } && Pictures.decode(Mms.shrink(h.ctx, Uri.fromFile(f))!!, 1000)!!.let { it.height > it.width })
+            val t0 = count(null, Telephony.Mms.CONTENT_URI); runBlocking { Mms.send(st, fahad, "صورة مني", Uri.fromFile(f), -1) }; h.until("my picture") { h.shows("صورة مني") }
+            h.ok("a picture being sent is stored at once, with its picture", count(null, Telephony.Mms.CONTENT_URI) == t0 + 1 && runBlocking { st.bytes(Att.read(last()!!.media).single().uri) } != null, last()?.status)
         }
         h.step("07-after-reading-again", false) { val n = runBlocking { st.dao.total() }; runBlocking { st.sync() }; h.ok("reading the phone again adds nothing twice", runBlocking { st.dao.total() } == n, n) }
 
@@ -131,7 +146,7 @@ class More {
             val saved = runBlocking { Backup.write(st, u, "كلمة-سر1".toCharArray()) }; h.ok("the file holds every message", saved == n, "$saved of $n, ${f.length() / 1024} KB")
             h.ok("a wrong password opens nothing", runBlocking { Backup.read(st, u, "غلط".toCharArray()) } == -1 && count() == n)
             h.ok("restoring over the same messages adds nothing", runBlocking { Backup.read(st, u, "كلمة-سر1".toCharArray()) } == 0 && count() == n)
-            cr.delete(Telephony.Sms.CONTENT_URI, null, null); runBlocking { st.sync() }; h.ok("messages deleted elsewhere leave the lists", runBlocking { st.dao.total() } <= 1, runBlocking { st.dao.total() })
+            cr.delete(Telephony.Sms.CONTENT_URI, null, null); runBlocking { st.sync() }; h.ok("messages deleted elsewhere leave the lists", runBlocking { st.dao.total() } == count(null, Telephony.Mms.CONTENT_URI), runBlocking { st.dao.total() })
             val back = runBlocking { Backup.read(st, u, "كلمة-سر1".toCharArray()) }; h.ok("every message comes back on a new phone", back == n && count() == n, "$back of $n"); f.delete()
             h.ok("each conversation is in the list again", runBlocking { st.dao.threadOf(Norm.phoneKey(mum))?.let { st.dao.convIn(it) } } == 1, where(mum) + "; the other: " + where(fahad))
         }
@@ -164,6 +179,19 @@ class More {
                 st.prefs.set { it.copy(appLock = true) }; h.vm { it.appOpen = false; it.stack.clear() }; Thread.sleep(3000); h.shot("19-locked", false)
                 h.ok("no message shows while locked", runCatching { h.shows("أمي") }.getOrDefault(false) == false)
                 Seed.sh("input text 1234"); Seed.sh("input keyevent 66"); h.until("the chats", 25_000) { h.shows("أمي") }; h.ok("it opens with the phone's PIN", true); h.shot("19-open")
+                // Pictures in a private chat, while the phone has just been unlocked.
+                val noura = "0500000073"; val nk = Norm.phoneKey(noura); val pic = ByteArrayOutputStream().also { Bitmap.createBitmap(300, 200, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.rgb(142, 91, 208)) }.compress(Bitmap.CompressFormat.JPEG, 80, it) }.toByteArray()
+                fun pdu(t: String) = Pdu.message(Pdu.send(listOf("0500000001"), listOf(Pdu.Part("image/jpeg", "a.jpg", pic), Pdu.Part("text/plain", "t.txt", t.toByteArray())), "T79"))!!
+                val dir = File(h.ctx.filesDir, "vault"); fun mms() = count(null, Telephony.Mms.CONTENT_URI)
+                runBlocking { st.vault.create() }; st.prefs.set { it.copy(privateOn = true) }; nm.cancelAll()
+                val m0 = mms(); runBlocking { Mms.keep(st, pdu("قبل النقل"), noura) }; val texts = count("address = '$noura'")
+                h.ok("a chat with a picture moves into Private", runBlocking { st.makePrivate(st.dao.threadOf(nk)!!) } && mms() == m0 && count("address = '$noura'") == 0 && dir.listFiles()!!.size == 1, "${dir.listFiles()?.size}")
+                h.ok("its new picture goes straight there, without a notification", runBlocking { nm.cancelAll(); Mms.keep(st, pdu("بعد النقل"), noura) } == null && mms() == m0 && nm.activeNotifications.isEmpty() && dir.listFiles()!!.size == 2)
+                h.ok("the picture files are locked", dir.listFiles()!!.none { f -> f.readBytes().let { b -> (0 until b.size - 2).any { b[it] == 0xFF.toByte() && b[it + 1] == 0xD8.toByte() && b[it + 2] == 0xFF.toByte() } && Pictures.decode(b, 500) != null } })
+                val hash = st.vault.hash(nk); h.vm { it.privateOpen = true; it.pick(Tab.PRIVATE); it.privateOpen = true; it.stack.add(Page(Page.Kind.PRIVATE_THREAD, a = hash)) }; h.until("the private picture's text") { h.shows("بعد النقل") }; Thread.sleep(1500); h.shot("20-private-picture")
+                h.ok("moving back brings the pictures too", runBlocking { st.makePublic(hash) } && mms() == m0 + 2 && count("address = '$noura'") == texts && dir.listFiles()!!.isEmpty(), "${mms()} of ${m0 + 2}")
+                h.ok("and they can be seen", runBlocking { st.dao.allOfThread(st.dao.threadOf(nk)!!).filter { it.media != null }.all { m -> st.bytes(Att.read(m.media).first().uri)?.size == pic.size } })
+                st.prefs.set { it.copy(privateOn = false) }; h.vm { it.pick(Tab.CHATS) }
             } finally { Seed.sh("locksettings clear --old 1234") }
             h.vm { it.appOpen = false }; h.until("the chats without a screen lock") { h.shows("أمي") }; h.ok("the app opens when the phone no longer has a lock", true); st.prefs.set { it.copy(appLock = false) }
         }

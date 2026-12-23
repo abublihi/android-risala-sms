@@ -158,7 +158,7 @@ fun PrivateTab(vm: AppVm) {
             threads.mapNotNull { t ->
                 val ms = by[t.hash].orEmpty(); val address = st.vault.address(t)
                 val hit = if (q.isBlank()) ms.firstOrNull() else ms.firstOrNull { m -> Norm.marks(st.vault.read(m).body, q).isNotEmpty() } ?: ms.firstOrNull()?.takeIf { Norm.marks(st.contacts.find(address)?.name ?: address, q).isNotEmpty() }
-                if (hit == null && q.isNotBlank()) null else Shown(t.hash, address, hit?.let { st.vault.read(it).body } ?: "", hit?.date ?: 0L, hit?.mine ?: false, ms.count { !it.read && !it.mine })
+                if (hit == null && q.isNotBlank()) null else Shown(t.hash, address, hit?.let { h -> st.vault.read(h).let { o -> o.body.ifEmpty { if (o.media != null) l.t("Picture or file", "صورة أو ملف") else "" } } } ?: "", hit?.date ?: 0L, hit?.mine ?: false, ms.count { !it.read && !it.mine })
             }.sortedByDescending { it.date }
         }.getOrElse { vm.lockPrivate(); emptyList() } }
     }
@@ -181,8 +181,8 @@ fun PrivateThreadPage(vm: AppVm, hash: String) {
     val raw by remember(hash) { st.dao.vaultMsgs(hash) }.collectAsState(emptyList())
     val threads by remember { st.dao.vaultThreads() }.collectAsState(emptyList())
     val address by produceState("", threads) { value = threads.firstOrNull { it.hash == hash }?.let { runCatching { st.vault.address(it) }.getOrNull() } ?: "" }
-    val open = remember { androidx.compose.runtime.mutableStateMapOf<Long, String>() }
-    LaunchedEffect(raw) { raw.filter { it.id !in open }.chunked(50).forEach { part -> val got = withContext(Dispatchers.Default) { part.map { m -> m.id to (runCatching { st.vault.read(m).body }.getOrNull() ?: "…") } }; open.putAll(got) }; st.dao.vaultRead(hash) }
+    val open = remember { androidx.compose.runtime.mutableStateMapOf<Long, com.risala.app.data.Vault.Opened>() }; var picture by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(raw) { raw.filter { it.id !in open }.chunked(50).forEach { part -> val got = withContext(Dispatchers.Default) { part.map { m -> m.id to (runCatching { st.vault.read(m) }.getOrNull() ?: com.risala.app.data.Vault.Opened("", "…")) } }; open.putAll(got) }; st.dao.vaultRead(hash) }
     var menu by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -193,18 +193,19 @@ fun PrivateThreadPage(vm: AppVm, hash: String) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(cs.outlineVariant))
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), reverseLayout = true, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)) {
             items(raw.size, { raw[it].id }) { i -> val v = raw[i]; val newer = raw.getOrNull(i - 1)
-                Bubble(show(v, address, open[v.id] ?: "…"), newer == null || newer.mine != v.mine || newer.date - v.date > 300_000, "", false, {}, {}, {}) }
+                Bubble(show(v, address, open[v.id]), newer == null || newer.mine != v.mine || newer.date - v.date > 300_000, "", false, {}, {}, { picture = it }) }
         }
-        if (address.isNotEmpty() && canReply(address)) Composer(address) { t, _, sub -> st.launch { Sender.sendPrivate(st, hash, address, t, sub) } }
+        if (address.isNotEmpty() && canReply(address)) Composer(address) { t, pic, sub -> st.launch { if (pic != null) com.risala.app.sms.Mms.sendPrivate(st, hash, address, t, pic, sub) else Sender.sendPrivate(st, hash, address, t, sub) } }
     }
+    picture?.let { PictureView(it) { picture = null } }
     if (menu) Sheet({ menu = false }) {
         DCard {
-            MenuRow(Ic.chat, l.t("Move back to Chats", "إعادة إلى المحادثات")) { menu = false; vm.back(); st.launch { st.makePublic(hash) }; vm.toast = l.t("Moved to Chats", "عادت إلى المحادثات") }
-            MenuRow(Ic.trash, l.t("Delete the conversation", "حذف المحادثة"), true) { menu = false; vm.back(); st.launch { st.dao.dropVaultMsgs(hash); st.dao.dropVaultThread(hash) } }
+            MenuRow(Ic.chat, l.t("Move back to Chats", "إعادة إلى المحادثات")) { menu = false; vm.back(); st.launch { val ok = runCatching { st.makePublic(hash) }.getOrDefault(false); withContext(Dispatchers.Main) { vm.toast = if (ok) l.t("Moved to Chats", "عادت إلى المحادثات") else l.t("Not moved: make Risala the main messaging app first", "لم تُنقل: اجعل «رسالة» التطبيق الأساسي أولًا") } } }
+            MenuRow(Ic.trash, l.t("Delete the conversation", "حذف المحادثة"), true) { menu = false; vm.back(); st.launch { st.vault.drop(hash) } }
         }
     }
 }
-private fun show(v: VaultMsg, address: String, body: String) = Msg(id = v.id, provId = 0, threadId = 0, address = address, key = "", body = body, idx = "", date = v.date, mine = v.mine, status = v.status)
+private fun show(v: VaultMsg, address: String, o: com.risala.app.data.Vault.Opened?) = Msg(id = v.id, provId = 0, threadId = 0, address = address, key = "", body = o?.body ?: "…", idx = "", date = v.date, mine = v.mine, status = v.status, media = o?.media)
 
 // ------------------------------------------------------------------------------------------ settings
 
@@ -266,7 +267,7 @@ private fun PasswordSheet(write: Boolean, onClose: () -> Unit, onGo: (String, (S
     val l = LocalLang.current; val cs = MaterialTheme.colorScheme; var p by remember { mutableStateOf("") }; var e by remember { mutableStateOf<String?>(null) }; var busy by remember { mutableStateOf(false) }
     Sheet(onClose) {
         SheetTitle(if (write) l.t("Choose a password", "اختر كلمة مرور") else l.t("The file’s password", "كلمة مرور الملف"))
-        Text(if (write) l.t("Without it nobody can open the file, not even us. Write it down somewhere safe.", "لا يمكن فتح الملف بدونها، ولا نستطيع استرجاعها لك. احفظها في مكان آمن.") else l.t("The one you chose when saving.", "التي اخترتها عند الحفظ."), Modifier.padding(horizontal = 6.dp).padding(bottom = 12.dp), fontSize = 14.5.sp, lineHeight = 23.sp, color = cs.onSurfaceVariant)
+        Text(if (write) l.t("Without it nobody can open the file, not even us. Write it down somewhere safe. The file keeps texts, not pictures.", "لا يمكن فتح الملف بدونها، ولا نستطيع استرجاعها لك. احفظها في مكان آمن. الملف يحفظ النصوص، أما الصور فلا.") else l.t("The one you chose when saving.", "التي اخترتها عند الحفظ."), Modifier.padding(horizontal = 6.dp).padding(bottom = 12.dp), fontSize = 14.5.sp, lineHeight = 23.sp, color = cs.onSurfaceVariant)
         Box(Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainerLowest).border(1.5.dp, cs.primary, RoundedCornerShape(18.dp)).padding(horizontal = 16.dp, vertical = 12.dp), contentAlignment = Alignment.CenterStart) { Field(p, { p = it; e = null }, l.t("At least 6 characters", "٦ أحرف على الأقل"), Modifier.fillMaxWidth(), 17, single = true) }
         e?.let { Text(it, Modifier.padding(6.dp), fontSize = 13.5.sp, lineHeight = 20.sp, color = cs.error) }
         Spacer(Modifier.height(14.dp))

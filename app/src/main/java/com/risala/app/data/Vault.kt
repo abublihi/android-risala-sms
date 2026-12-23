@@ -31,7 +31,8 @@ import javax.crypto.spec.SecretKeySpec
  * lock. So a message can be stored while the phone is locked, but not read.
  */
 class Vault(private val ctx: Context, private val dao: MsgDao) {
-    class Opened(val address: String, val body: String)
+    class Opened(val address: String, val body: String, val media: String? = null)
+    private val dir get() = java.io.File(ctx.filesDir, "vault").apply { mkdirs() }
 
     private var writeKey: Pair<Long, SecretKey>? = null
     private val open = ConcurrentHashMap<Long, SecretKey>()
@@ -110,12 +111,25 @@ class Vault(private val ctx: Context, private val dao: MsgDao) {
         return h
     }
 
+    /** Locks an attachment into a file of its own. Its name starts with the chat, so that all of a chat's files can be deleted. */
+    suspend fun keep(hash: String, data: ByteArray, type: String): Att {
+        val (id, k) = keyForWriting(); val name = hash.take(32) + "-" + java.util.UUID.randomUUID()
+        val iv = ByteArray(12).also(rnd::nextBytes); val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, k, GCMParameterSpec(128, iv)) }
+        java.io.File(dir, name).writeBytes(iv + c.doFinal(data))
+        return Att("vault:$name:$id", type)
+    }
+    suspend fun file(uri: String): ByteArray {
+        val (_, name, id) = uri.split(':'); val b = java.io.File(dir, name).readBytes()
+        return Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, keyForReading(id.toLong()), GCMParameterSpec(128, b, 0, 12)) }.doFinal(b, 12, b.size - 12)
+    }
+    suspend fun drop(hash: String) { dao.dropVaultMsgs(hash); dao.dropVaultThread(hash); dir.listFiles()?.filter { it.name.startsWith(hash.take(32) + "-") }?.forEach { it.delete() } }
+
     suspend fun add(hash: String, address: String, list: List<Msg>): List<Long> {
         val (id, k) = keyForWriting()
-        return dao.addVault(list.map { VaultMsg(hash = hash, keyId = id, date = it.date, mine = it.mine, read = it.read, status = it.status, data = seal(k, address, it.body)) })
+        return dao.addVault(list.map { VaultMsg(hash = hash, keyId = id, date = it.date, mine = it.mine, read = it.read, status = it.status, data = seal(k, address, it.body, it.media.orEmpty())) })
     }
 
-    suspend fun read(m: VaultMsg): Opened = unseal(keyForReading(m.keyId), m.data).let { Opened(it[0], it[1]) }
+    suspend fun read(m: VaultMsg): Opened = unseal(keyForReading(m.keyId), m.data).let { Opened(it[0], it[1], it.getOrNull(2)?.ifEmpty { null }) }
     suspend fun address(t: VaultThread): String = unseal(keyForReading(t.keyId), t.data)[0]
 
     companion object { private const val ALIAS = "private_chats"; const val AUTH_SECONDS = 300 }

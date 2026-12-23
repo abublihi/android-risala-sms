@@ -49,6 +49,8 @@ object Seed {
     }
 
     fun messages(ctx: Context, extra: Int = 0) {
+        // The phone takes a moment to make the app its messaging app, and until then it drops what the app writes.
+        for (i in 1..60) { if (Telephony.Sms.getDefaultSmsPackage(ctx) == ctx.packageName) break; Thread.sleep(500) }
         val cr = ctx.contentResolver; cr.delete(Telephony.Sms.CONTENT_URI, null, null)
         val mum = "+966500000045"; val r = ArrayList<ContentValues>()
         r += row(mum, "كيف كان يومك؟", DAY + 3 * HOUR); r += row(mum, "الحمد لله، طويل شوي بس طيب. أمر عليكم بكرة", DAY + 2 * HOUR, true)

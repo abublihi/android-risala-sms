@@ -12,7 +12,8 @@
 - **التاريخ كما تحب**: هجري، أو ميلادي، أو الاثنان معًا، في القائمة وداخل المحادثات.
 - **تنبيه من الاحتيال**: الرسالة المشبوهة تصل بلا رابط يُفتح بلمسة، مع سبب التنبيه.
 - **المحادثات الخاصة** (اختيارية ومطفأة): تُشفّر داخل الهاتف وتُفتح بالبصمة. الشرح وطريقة التفعيل في الدليل داخل التطبيق. التشفير يحمي ما هو محفوظ في الهاتف، أما الرسالة النصية نفسها فتمر بشبكة شركة الاتصالات بلا تشفير.
-- **نسخة احتياطية** في ملف واحد مقفل بكلمة مرور.
+- **رسائل الصور (MMS)**: إرسال صورة مع نص، واستقبال الصور والفيديو والصوت والملفات، وحفظ الصورة في الاستوديو.
+- **نسخة احتياطية** للنصوص في ملف واحد مقفل بكلمة مرور.
 - عربي وإنجليزي، فاتح وداكن، ومن الهاتف الصغير إلى القابل للطي والتابلت: عمودان على الشاشة الكبيرة، ولا شيء فوق المفصل، ولا يضيع ما كتبته عند فتح الجهاز أو ثنيه.
 
 ## In English
@@ -26,7 +27,8 @@ An Android text-messages app that is tidy, fast, and does not have the internet 
 - Dates in Hijri, Gregorian or both, in the lists and inside chats.
 - Suspicious messages say why and their links do not open with one tap.
 - Private chats are optional and off: encrypted on the phone, opened with a fingerprint. This protects what is stored; a text message itself still crosses the carrier's network unencrypted.
-- Password-locked backup file. Arabic and English, light and dark, small phones to foldables and tablets.
+- Picture messages (MMS): send a picture with text; receive pictures, video, sound and files; save a picture to the gallery.
+- Password-locked backup file for texts. Arabic and English, light and dark, small phones to foldables and tablets.
 
 ## Build
 
