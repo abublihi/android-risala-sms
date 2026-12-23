@@ -46,7 +46,20 @@ class Folds {
         }
         // Folding, unfolding or turning restarts the screen: the open chat and the unsent text stay.
         h.step("04-kept") { h.typeInto("اكتب رسالة", "نص لم يُرسل"); h.scenario.recreate(); h.until("the chat again") { h.shows("لا تنسَ تجيب الخبز") }; h.ok("unsent text stays", h.shows("نص لم يُرسل")) }
-        h.step("05-tabs") { h.vm { it.pick(Tab.SERVICES) } }
+        // Really opening and closing the phone, with something half written.
+        val size = "${h.screen.width()}x${h.screen.height()}"; val other = if (w / h.dm.density >= 600) "903x2315" else "1811x2176"
+        try {
+            h.step("05-new") { h.scenario.onActivity { fold.overrideWindowLayoutInfo(TestWindowLayoutInfo(emptyList())) }; h.vm { it.stack.clear(); it.stack.add(Page(Page.Kind.NEW)) }; h.typeInto("اسم أو رقم", "0500000018"); h.typeInto("اكتب رسالتك", "أكتب وأنا أفتح الجهاز") }
+            for ((n, s) in listOf("06-other-side" to other, "07-back" to size)) h.step(n) {
+                Seed.sh("wm size $s"); Thread.sleep(2500); h.settle()
+                h.ok("$n: the new message is still there", h.shows("أكتب وأنا أفتح الجهاز") && h.shows("0500000018"), "${h.screen.width()}x${h.screen.height()}")
+            }
+            h.step("08-find", false) { h.vm { it.stack.clear(); it.stack.add(Page(Page.Kind.SEARCH)) }; h.typeInto("ابحث في كل الرسائل", "الخبز"); h.until("results") { h.shows("جبت الخبز") } }
+            for ((n, s) in listOf("09-find-other-side" to other, "10-find-back" to size)) h.step(n) {
+                Seed.sh("wm size $s"); Thread.sleep(2500); h.settle(); h.ok("$n: the search is still there", h.shows("جبت الخبز"))
+            }
+        } finally { Seed.sh("wm size $size"); Thread.sleep(1500) }
+        h.step("11-tabs") { h.vm { it.pick(Tab.SERVICES) } }
         h.finish()
     }
 }

@@ -51,11 +51,11 @@ class Flows {
         h.ok("opening marks as read", runBlocking { h.until("read") { count(h, "read = 0 AND address = '+966500000045'") == 0 }; true })
         h.step("03-send") { h.typeInto("اكتب رسالة", "أبشري، دقائق وأكون عندك"); h.desc("إرسال"); h.until("the bubble") { h.shows("أبشري، دقائق") } }
         h.step("04-sent", false) { h.until("sent state", 40_000) { val x = runBlocking { st.dao.lastIn(st.dao.threadOf(Norm.phoneKey("0500000045"))!!)!! }; x.mine && x.status != St.SENDING }; val x = runBlocking { st.dao.lastIn(st.dao.threadOf(Norm.phoneKey("0500000045"))!!)!! }; h.ok("the phone sent the message", x.status == St.OK || x.status == St.DELIVERED, x.status) }
-        h.step("05-find-in-chat") { h.desc("بحث في المحادثة"); h.typeInto("ابحث في المحادثة", "الخبز"); h.until("results") { h.shows("النتيجة ١ من") } }
+        h.step("05-find-in-chat") { if (!h.has("ابحث في المحادثة")) h.desc("بحث في المحادثة"); h.typeInto("ابحث في المحادثة", "الخبز"); h.until("results") { h.shows("النتيجة ١ من") } }
         h.vm { it.stack.clear() }
 
         // ---- search with a filter
-        h.step("06-search") { h.text("ابحث عن اسم أو كلمة أو رقم"); h.typeInto("ابحث في كل الرسائل", "السباك"); h.until("a hit by name") { h.shows("أبو سعد السباك") } }
+        h.step("06-search") { if (!h.has("ابحث في كل الرسائل")) h.text("ابحث عن اسم أو كلمة أو رقم"); h.typeInto("ابحث في كل الرسائل", "السباك"); h.until("a hit by name") { h.shows("أبو سعد السباك") } }
         h.vm { it.stack.clear() }
 
         // ---- cleaning: all chosen, one taken out, the rest deleted

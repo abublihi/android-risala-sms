@@ -49,7 +49,7 @@ object LayoutCheck {
             }
             // Text layouts and fonts are read on the UI thread.
             val found = ArrayList<Issue>()
-            val placedTexts = ArrayList<Triple<String, RectF, Int>>()
+            val placedTexts = ArrayList<Triple<String, RectF, Int>>(); val whole = HashSet<RectF>()
             rule.runOnIdle {
                 for ((n, scroller) in visible) {
                     val out = ArrayList<TextLayoutResult>()
@@ -61,6 +61,7 @@ object LayoutCheck {
                     val rect = RectF(b.left, b.top, b.right, b.bottom)
                     found += textIssues(r, text, rect, resolver)
                     placedTexts += Triple(text, rect, scroller)
+                    if (rect.height() >= r.size.height * 0.9f) whole += rect // not half scrolled away
                 }
             }
             // A cut found from the layout is kept only when the picture shows letters running into the box's
@@ -78,7 +79,7 @@ object LayoutCheck {
             issues += overlaps(placedTexts)
             // Black on black: the letters can hardly be told from what is behind them.
             val floor = screenH - 120f * ctx.resources.displayMetrics.density // the tab pill fades the text under it
-            if (shot != null && fullScreen) for ((text, rect) in placedTexts) if (rect.bottom < floor || screenW / ctx.resources.displayMetrics.density >= 600) {
+            if (shot != null && fullScreen && roots.size == 1) for ((text, rect) in placedTexts) if (rect in whole && rect.bottom < floor || screenW / ctx.resources.displayMetrics.density >= 600) {
                 val c = contrast(shot, rect)
                 if (c < 2f) issues.add(Issue("unreadable", text, rect, "contrast $c"))
             }
