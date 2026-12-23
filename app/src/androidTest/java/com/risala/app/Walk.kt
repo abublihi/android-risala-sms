@@ -25,17 +25,22 @@ class Walk {
         val h = Harness(rule, "walk"); val st = h.st
         Seed.people(h.ctx); Seed.messages(h.ctx)
         st.prefs.indexed = false
-        st.prefs.set { it.copy(onboarded = false, language = 1, theme = 1, hijri = true) }
+        st.prefs.set { it.copy(onboarded = false, language = 1, theme = 1, dates = 1) }
         h.scenario = ActivityScenario.launch(MainActivity::class.java)
         h.step("00-start") {}
         runBlocking { st.contacts.load(); st.sync() }
         val mum = runBlocking { st.dao.threadOf(Norm.phoneKey("+966500000045"))!! }; val bank = runBlocking { st.dao.threadOf("albank")!! }; val scam = runBlocking { st.dao.threadOf(Norm.phoneKey("0551112233"))!! }
         for ((lang, theme) in listOf(1 to 1, 2 to 2)) {
             val p = if (lang == 1) "ar" else "en"
-            st.prefs.set { it.copy(onboarded = true, language = lang, theme = theme, privateOn = false) }
+            st.prefs.set { it.copy(onboarded = false, language = lang, theme = theme, privateOn = false, dates = 0) }
+            com.risala.app.sms.Sender.fake = listOf(com.risala.app.sms.Sim(1, 1, if (lang == 1) "موبايلي" else "Mobily"), com.risala.app.sms.Sim(2, 2, "STC"))
+            h.step("$p-00-start") {}
+            h.step("$p-00-start-dates") { h.text(if (lang == 1) "التالي" else "Next") }
+            st.prefs.set { it.copy(onboarded = true) }
             fun page(name: String, x: Page?, tab: Tab = Tab.CHATS) = h.step("$p-$name") { h.vm { v -> v.tab = tab; v.stack.clear(); if (x != null) v.stack.add(x) } }
             fun scrolled(name: String) = h.step("$p-$name") { rule.onAllNodes(isRoot())[0].performTouchInput { swipeUp(height * 0.75f, height * 0.2f, 500) } }
             page("01-chats", null); scrolled("01-chats-2")
+            st.prefs.set { it.copy(dates = 1) }; page("01-chats-hijri", null); st.prefs.set { it.copy(dates = 2) }; page("01-chats-gregorian", null); st.prefs.set { it.copy(dates = 0) }
             page("02-services", null, Tab.SERVICES); page("03-codes", null, Tab.CODES); page("04-ads", null, Tab.ADS)
             page("05-chat", Page(Page.Kind.THREAD, mum, "+966500000045")); page("06-bank", Page(Page.Kind.THREAD, bank, "AlBank")); page("07-suspicious", Page(Page.Kind.THREAD, scam, "0551112233"))
             page("08-new", Page(Page.Kind.NEW))
@@ -48,6 +53,7 @@ class Walk {
             page("18-private-locked", null, Tab.PRIVATE); page("19-chats-five-tabs", null)
             st.prefs.set { it.copy(privateOn = false) }
         }
+        com.risala.app.sms.Sender.fake = null
         h.finish()
     }
 }

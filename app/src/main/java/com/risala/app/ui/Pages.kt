@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -242,8 +243,8 @@ fun SettingsPage(vm: AppVm) {
             DRow(Ic.down, l.t("Restore from a file", "استعادة من ملف"), chevron = true, onClick = { runCatching { load.launch(arrayOf("*/*")) } })
         }
         Section(l.t("Display", "العرض")) {
-            val d = listOf(l.t("Hijri", "هجري"), l.t("Gregorian", "ميلادي")); val dt = l.t("Dates", "التاريخ")
-            DRow(Ic.cal, dt, d[if (s.hijri) 0 else 1], chevron = true, onClick = { choose = Triple(dt, d, (if (s.hijri) 0 else 1) to { i -> set { it.copy(hijri = i == 0) } }) })
+            DRow(Ic.cal, l.t("Dates", "التاريخ"), if (s.dates == 0) l.t("Hijri with Gregorian", "الهجري مع الميلادي") else l.t("Tap a date in a chat to see the other", "يظهر الآخر عند الضغط عليه في المحادثة"))
+            Seg(listOf(l.t("Both", "الاثنان معًا"), l.t("Hijri", "هجري"), l.t("Gregorian", "ميلادي")), s.dates.coerceIn(0, 2), Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) { i -> set { it.copy(dates = i) } }
             val g = listOf(l.t("As the phone", "مثل الهاتف"), "العربية", "English"); val gt = l.t("Language", "اللغة")
             DRow(Ic.globe, gt, g[s.language.coerceIn(0, 2)], chevron = true, onClick = { choose = Triple(gt, g, s.language to { i -> set { it.copy(language = i) } }) })
             val h = listOf(l.t("As the phone", "مثل الهاتف"), l.t("Light", "فاتح"), l.t("Dark", "داكن")); val ht = l.t("Theme", "المظهر")
@@ -361,7 +362,8 @@ fun PrivacyPage(vm: AppVm) {
 @Composable
 fun Onboarding(vm: AppVm) {
     val l = LocalLang.current; val cs = MaterialTheme.colorScheme; val st = LocalStore.current; val ctx = LocalContext.current; val scope = rememberCoroutineScope()
-    var tick by remember { mutableStateOf(0) }
+    var tick by remember { mutableStateOf(0) }; var step by rememberSaveable { mutableStateOf(1) }
+    if (step == 2) { DateStep(vm, { step = 1 }) { st.prefs.set { it.copy(onboarded = true) }; CleanJob.plan(ctx); vm.stack.clear(); scope.launch { st.contacts.load() }; vm.resync() }; return }
     val role = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { tick++ }
     val perms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { tick++ }
     val isDefault = remember(tick) { st.isDefault }; val people = remember(tick) { st.has(Manifest.permission.READ_CONTACTS) }
@@ -398,9 +400,58 @@ fun Onboarding(vm: AppVm) {
                     DRow(Ic.users, l.t("Contacts", "جهات الاتصال"), l.t("To show names and pictures", "لعرض الأسماء والصور")) { Allow(people, isDefault) { perms.launch(arrayOf(Manifest.permission.READ_CONTACTS)) } }
                     DRow(Ic.bell, l.t("Notifications", "الإشعارات"), l.t("To know when a message arrives", "لتعرف بوصول رسالة")) { Allow(notes, false) { if (Build.VERSION.SDK_INT >= 33) perms.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS)) } }
                 }
-                BigButton(l.t("Start", "ابدأ"), Modifier.fillMaxWidth(), enabled = isDefault) { finish() }
+                Dots(1)
+                BigButton(l.t("Next", "التالي"), Modifier.fillMaxWidth(), enabled = isDefault) { step = 2 }
                 if (!isDefault) Text(l.t("Allow the first item to start.", "اسمح بالخيار الأول لتبدأ."), Modifier.fillMaxWidth(), fontSize = 13.sp, lineHeight = 20.sp, color = cs.onSurfaceVariant, textAlign = TextAlign.Center)
                 else Box(Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).clickable(role = Role.Button) { finish(Page(Page.Kind.GUIDE)) }, contentAlignment = Alignment.Center) { Text(l.t("See what it can do", "تعرّف على المزايا"), fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = cs.primary) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Dots(at: Int) {
+    val l = LocalLang.current; val cs = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp).semantics { contentDescription = l.t("Step $at of 2", "الخطوة ${l.num(at)} من ${l.num(2)}") }, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        for (i in 1..2) Box(Modifier.size(if (i == at) 24.dp else 8.dp, 8.dp).clip(CircleShape).background(if (i == at) cs.primary else cs.outlineVariant))
+    }
+}
+
+/** How dates look in the lists and in chats, shown at once on the picture above. */
+@Composable
+private fun DateStep(vm: AppVm, onBack: () -> Unit, onDone: () -> Unit) {
+    val l = LocalLang.current; val cs = MaterialTheme.colorScheme; val st = LocalStore.current; val s = LocalSettings.current; val today = LocalDate.now()
+    androidx.activity.compose.BackHandler { onBack() }
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        val low = maxHeight < 480.dp
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 40.dp, bottomEnd = 40.dp)).background(cs.primaryContainer).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+                Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(start = 8.dp, end = 24.dp, bottom = if (low) 14.dp else 32.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    BackButton(onBack)
+                    Box(Modifier.align(Alignment.CenterHorizontally).clip(RoundedCornerShape(16.dp)).background(cs.background).padding(horizontal = 14.dp, vertical = 5.dp)) { Text(l.dayLabel(today), fontSize = 12.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurfaceVariant, textAlign = TextAlign.Center) }
+                    if (!low) {
+                        Box(Modifier.padding(start = 16.dp).clip(RoundedCornerShape(22.dp, 22.dp, 22.dp, 6.dp)).background(cs.surfaceContainerLowest).padding(horizontal = 18.dp, vertical = 10.dp)) { Text(l.t("Dinner is ready", "ننتظرك على العشاء"), fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium) }
+                        Box(Modifier.align(Alignment.End).clip(RoundedCornerShape(22.dp, 22.dp, 6.dp, 22.dp)).background(cs.primary).padding(horizontal = 18.dp, vertical = 10.dp)) { Text(l.t("On my way", "أبشري، دقائق وأكون عندك"), fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, color = cs.onPrimary) }
+                    }
+                }
+            }
+            Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 16.dp).padding(top = 14.dp, bottom = 16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.padding(horizontal = 4.dp)) {
+                    FitText(l.t("How do you like dates?", "كيف تحب التاريخ؟"), fontSize = 36.sp, minSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = Amiri, color = cs.primary)
+                    Text(l.t("In the list and inside chats. You can change it later in Settings.", "يظهر هكذا في القائمة وداخل المحادثات. يمكنك تغييره لاحقًا من الإعدادات."), fontSize = 15.sp, lineHeight = 25.sp, color = cs.onSurfaceVariant)
+                }
+                Section(null) {
+                    listOf(
+                        l.t("Hijri with Gregorian", "الهجري مع الميلادي") to l.copy(both = true).day(today), l.t("Hijri only", "الهجري فقط") to l.hijriFull(today), l.t("Gregorian only", "الميلادي فقط") to l.gregFull(today),
+                    ).forEachIndexed { i, (a, b) ->
+                        val on = s.dates == i
+                        DRow(null, a, b, leading = {
+                            Box(Modifier.size(26.dp).clip(CircleShape).background(if (on) cs.primary else Color.Transparent).then(if (on) Modifier else Modifier.border(2.dp, cs.onSurfaceVariant, CircleShape)), contentAlignment = Alignment.Center) { if (on) Icon(Ic.check, l.t("Chosen", "محدد"), Modifier.size(17.dp), tint = cs.onPrimary) }
+                        }, onClick = { st.prefs.set { it.copy(dates = i) } })
+                    }
+                }
+                Dots(2)
+                BigButton(l.t("Start", "ابدأ"), Modifier.fillMaxWidth()) { onDone() }
             }
         }
     }

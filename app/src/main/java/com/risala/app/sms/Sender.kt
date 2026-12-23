@@ -26,11 +26,19 @@ object Sender {
     private const val DELIVERED = "com.risala.app.DELIVERED"
     private const val DUE = "com.risala.app.DUE"
 
+    /** Two invented SIMs for the screen tests; the emulator has only one. */
+    var fake: List<Sim>? = null
+
     @SuppressLint("MissingPermission")
     fun sims(ctx: Context): List<Sim> {
+        fake?.let { return it }
         if (ctx.checkSelfPermission(Manifest.permission.READ_PHONE_STATE) != android.content.pm.PackageManager.PERMISSION_GRANTED) return emptyList()
         return runCatching {
-            ctx.getSystemService(SubscriptionManager::class.java)?.activeSubscriptionInfoList.orEmpty().map { Sim(it.subscriptionId, it.simSlotIndex + 1, it.displayName?.toString().orEmpty()) }
+            ctx.getSystemService(SubscriptionManager::class.java)?.activeSubscriptionInfoList.orEmpty().let { all ->
+                // The company («Mobily»), unless both SIMs are from the same one: then the name set on the phone tells them apart.
+                val own = all.map { it.carrierName?.toString().orEmpty() }.let { n -> n.all { it.isNotBlank() } && n.distinct().size == n.size }
+                all.map { Sim(it.subscriptionId, it.simSlotIndex + 1, (if (own) it.carrierName else it.displayName ?: it.carrierName)?.toString().orEmpty()) }
+            }
         }.getOrDefault(emptyList())
     }
 

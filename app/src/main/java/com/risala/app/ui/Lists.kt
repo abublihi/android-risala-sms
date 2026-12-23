@@ -109,7 +109,7 @@ fun ChatsTab(vm: AppVm) {
     var menu by remember { mutableStateOf<Conv?>(null) }
     val open = vm.stack.lastOrNull()?.takeIf { it.kind == Page.Kind.THREAD }?.id
     TabFrame(
-        vm, l.t("Chats", "المحادثات"), l.dow(LocalDate.now()) + " " + l.full(LocalDate.now()), l.t("Search a name, word or number", "ابحث عن اسم أو كلمة أو رقم"), "",
+        vm, l.t("Chats", "المحادثات"), l.head(LocalDate.now()), l.t("Search a name, word or number", "ابحث عن اسم أو كلمة أو رقم"), "",
         filters = { Pills(listOf(l.t("All", "الكل"), l.t("Unread", "غير المقروءة") + if (unread > 0) " " + l.num(unread) else "", l.t("Unknown", "غير المحفوظين") + if (unknown > 0) " " + l.num(unknown) else ""), f) { vm.chatFilter.value = it } },
     ) {
         empty(rows, Ic.chat, { if (f == 0) l.t("No chats yet", "لا محادثات بعد") else l.t("Nothing here", "لا شيء هنا") }, { if (f == 0) l.t("Messages from people will show here.", "تظهر هنا رسائل الأشخاص.") else null })
@@ -181,10 +181,11 @@ fun MsgCardRow(first: Boolean, last: Boolean, lead: @Composable () -> Unit, titl
         Column(Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(title, Modifier.weight(1f), fontSize = 16.sp, lineHeight = 22.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.SemiBold, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (time != null) Text(time, fontSize = 12.sp, lineHeight = 18.sp, color = if (bold) cs.primary else cs.onSurfaceVariant, maxLines = 1)
+                if (time != null && '\n' !in time) Text(time, fontSize = 12.sp, lineHeight = 18.sp, color = if (bold) cs.primary else cs.onSurfaceVariant, maxLines = 1)
             }
             Text(text, fontSize = 13.5.sp, lineHeight = 20.sp, fontWeight = if (bold) FontWeight.Medium else FontWeight.Normal, color = if (bold) cs.onSurface else cs.onSurfaceVariant, maxLines = lines, overflow = TextOverflow.Ellipsis)
         }
+        if (time != null && '\n' in time) TwoDates(time, bold)
         trailing?.invoke()
     }
 }
@@ -218,7 +219,7 @@ fun CodesTab(vm: AppVm) {
             Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(t.goldC).padding(horizontal = 18.dp, vertical = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(nameOf(m.address), Modifier.weight(1f), fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = t.gold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(l.ago(m.date), fontSize = 12.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, color = t.gold)
+                    Text(l.ago(m.date).replace('\n', ' '), fontSize = 12.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, color = t.gold)
                 }
                 FitText(spaced(l.num(m.code ?: "")), Modifier.fillMaxWidth().padding(vertical = 4.dp), fontSize = 56.sp, minSize = 28.sp, fontWeight = FontWeight.Bold, color = cs.onSurface, fontFamily = Amiri, textAlign = TextAlign.Center)
                 BigButton(l.t("Copy code", "نسخ الرمز"), Modifier.fillMaxWidth(), t.gold, if (t.dark) androidx.compose.ui.graphics.Color(0xFF2A1F05) else androidx.compose.ui.graphics.Color.White, Ic.copy) { m.code?.let { Notifier.copy(ctx, it) }; vm.toast = l.t("Copied", "نُسخ الرمز") }
@@ -234,7 +235,7 @@ fun CodesTab(vm: AppVm) {
             val note = when {
                 open -> m.body
                 m.star -> l.t("Kept", "محفوظ")
-                left < 0 -> l.ago(m.date)
+                left < 0 -> l.ago(m.date).replace("\n", " · ")
                 left == 0 -> l.t("Deleted within an hour", "يُحذف خلال ساعة")
                 else -> l.t("Deleted in $left h", "يُحذف بعد " + l.count(left, "ساعة", "ساعتين", "ساعات", "ساعة"))
             }
