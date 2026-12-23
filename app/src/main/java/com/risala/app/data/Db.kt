@@ -143,6 +143,7 @@ interface MsgDao {
 
     // ---- conversation rows
     @Query("DELETE FROM conv WHERE threadId = :t") suspend fun dropConv(t: Long)
+    @Query("SELECT COUNT(*) FROM conv WHERE threadId = :t") suspend fun convIn(t: Long): Int
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putConv(c: List<Conv>)
     @Query("SELECT * FROM msg WHERE threadId = :t AND cat IN (:cats) ORDER BY date DESC, id DESC LIMIT 1") suspend fun last(t: Long, cats: List<Int>): Msg?
     @Query("SELECT COUNT(*) FROM msg WHERE threadId = :t AND cat IN (:cats) AND read = 0 AND mine = 0") suspend fun unread(t: Long, cats: List<Int>): Int

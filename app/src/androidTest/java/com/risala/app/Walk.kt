@@ -28,7 +28,7 @@ class Walk {
         st.prefs.set { it.copy(onboarded = false, language = 1, theme = 1, dates = 1) }
         h.scenario = ActivityScenario.launch(MainActivity::class.java)
         h.step("00-start") {}
-        runBlocking { st.contacts.load(); st.sync() }
+        h.until("the first reading") { runBlocking { st.contacts.load(); st.sync(); st.dao.total() > 100 } }
         val mum = runBlocking { st.dao.threadOf(Norm.phoneKey("+966500000045"))!! }; val bank = runBlocking { st.dao.threadOf("albank")!! }; val scam = runBlocking { st.dao.threadOf(Norm.phoneKey("0551112233"))!! }
         for ((lang, theme) in listOf(1 to 1, 2 to 2)) {
             val p = if (lang == 1) "ar" else "en"
