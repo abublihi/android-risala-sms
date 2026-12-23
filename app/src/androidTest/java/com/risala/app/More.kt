@@ -38,6 +38,9 @@ class More {
     @Test fun more() {
         val h = Harness(rule, "more"); val st = h.st; val cr = h.ctx.contentResolver; val fahad = "0500000018"; val key = Norm.phoneKey(fahad)
         fun count(where: String? = null, uri: Uri = Telephony.Sms.CONTENT_URI) = cr.query(uri, arrayOf("_id"), where, null, null)!!.use { it.count }
+        val mum = "+966500000045"
+        /** Where one conversation is: in the phone, in the app's index, in the list. */
+        fun where(who: String) = runBlocking { val k = Norm.phoneKey(who); val t = st.dao.threadOf(k); "phone ${count("address = '$who'")}, index ${t?.let { st.dao.allOfThread(it).size }} in thread $t (${cr.query(Telephony.Sms.CONTENT_URI, arrayOf("DISTINCT thread_id"), "address = '$who'", null, null)?.use { c -> buildList { while (c.moveToNext()) add(c.getLong(0)) } }}), list ${t?.let { st.dao.convIn(it) }}" }
         fun last() = runBlocking { st.dao.threadOf(key)?.let { st.dao.lastIn(it) } }
 
         // ---- an empty phone
@@ -129,12 +132,15 @@ class More {
             h.ok("restoring over the same messages adds nothing", runBlocking { Backup.read(st, u, "كلمة-سر1".toCharArray()) } == 0 && count() == n)
             cr.delete(Telephony.Sms.CONTENT_URI, null, null); runBlocking { st.sync() }; h.ok("messages deleted elsewhere leave the lists", runBlocking { st.dao.total() } <= 1, runBlocking { st.dao.total() })
             val back = runBlocking { Backup.read(st, u, "كلمة-سر1".toCharArray()) }; h.ok("every message comes back on a new phone", back == n && count() == n, "$back of $n"); f.delete()
+            h.ok("each conversation is in the list again", runBlocking { st.dao.threadOf(Norm.phoneKey(mum))?.let { st.dao.convIn(it) } } == 1, where(mum) + "; the other: " + where(fahad))
         }
 
         // ---- deleting a whole conversation, with its pictures
         h.step("18-delete-chat", false) {
+            val all = count(); val his = runBlocking { st.dao.allOfThread(st.dao.threadOf(key)!!).count { !it.mms } }
             val t = runBlocking { st.dao.threadOf(key)!! }; h.vm { it.pick(Tab.CHATS); it.open(Page(Page.Kind.THREAD, t, fahad)) }; h.desc("المزيد"); h.shot("18-chat-menu"); h.text("حذف المحادثة"); h.shot("18-delete-chat"); h.text("حذف")
             h.until("the conversation to go", 30_000) { count("thread_id = $t") == 0 }; h.ok("a conversation is deleted from the phone, pictures too", count(null, Telephony.Mms.CONTENT_URI) == 0)
+            h.ok("only that conversation is deleted", count() == all - his && runBlocking { st.dao.threadOf(Norm.phoneKey(mum))?.let { st.dao.convIn(it) } } == 1, "$all - $his = ${count()}; " + where(mum))
         }
 
         // ---- the app's own lock
