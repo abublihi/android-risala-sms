@@ -14,6 +14,7 @@ import android.os.Build
 import android.provider.Telephony
 import androidx.core.content.FileProvider
 import com.risala.app.core.Pdu
+import com.risala.app.data.Msg
 import com.risala.app.data.St
 import com.risala.app.data.Store
 import java.io.ByteArrayOutputStream
@@ -92,6 +93,14 @@ object Mms {
         return id to media
     }
 
+    /** Stores a picture message that has been downloaded, and tells the user. */
+    suspend fun keep(st: Store, m: Pdu.Message, from: String): Msg {
+        val text = m.parts.filter { it.type == "text/plain" }.joinToString("\n") { String(it.data) }
+        val thread = st.threadFor(from); val date = System.currentTimeMillis()
+        val (prov, media) = store(st.ctx, thread, m.transaction ?: "", m.to, from, m.parts, mine = false, date = date)
+        return st.receiveMms(from, listOf(from), text, date, prov, thread, media).also { Notifier.arrived(st, it) }
+    }
+
     /** The network says a picture message is waiting. */
     class PushReceiver : BroadcastReceiver() {
         override fun onReceive(ctx: Context, i: Intent) {
@@ -114,12 +123,7 @@ object Mms {
                 try {
                     val m = if (ok && f.length() > 0) Pdu.message(f.readBytes()) else null
                     if (m == null) { Notifier.mmsWaiting(st, i.getStringExtra("from")); return@launch }
-                    val from = m.from ?: i.getStringExtra("from") ?: return@launch
-                    val text = m.parts.filter { it.type == "text/plain" }.joinToString("\n") { String(it.data) }
-                    val thread = st.threadFor(from); val date = System.currentTimeMillis()
-                    val (prov, media) = store(ctx, thread, m.transaction ?: "", m.to, from, m.parts, mine = false, date = date)
-                    val msg = st.receiveMms(from, listOf(from), text, date, prov, thread, media)
-                    Notifier.arrived(st, msg)
+                    keep(st, m, m.from ?: i.getStringExtra("from") ?: return@launch)
                     m.transaction?.let { tx ->
                         val a = file(ctx, "ack-${f.name}").apply { writeBytes(Pdu.ack(tx)) }
                         runCatching { Sender.manager(ctx, i.getIntExtra("sub", -1)).sendMultimediaMessage(ctx, share(ctx, a), null, null, null) }

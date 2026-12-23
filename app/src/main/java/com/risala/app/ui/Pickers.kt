@@ -145,6 +145,14 @@ fun WhenSheet(at: Long, onClose: () -> Unit, onPick: (Long) -> Unit) {
                 DRow(Ic.sun, l.t("Tomorrow morning", "صباح الغد"), l.dow(LocalDate.now().plusDays(1)) + " · " + l.clock(8 * 60), onClick = { onPick(ms(LocalDate.now().plusDays(1), 8 * 60)) })
                 DRow(Ic.cal, l.t("Choose a day and time", "اختر يومًا ووقتًا"), l.t("Hijri or Gregorian", "هجري أو ميلادي"), chevron = true, onClick = { step = 1 })
             }
+            // Android 12 and later may hold an alarm back for some minutes unless the user allows exact ones.
+            val ctx = androidx.compose.ui.platform.LocalContext.current
+            if (!com.risala.app.sms.Sender.exact(ctx)) {
+                Spacer(Modifier.height(10.dp))
+                DCard { DRow(Ic.info, l.t("Send on the exact minute", "الإرسال في الدقيقة نفسها"), l.t("Allow alarms, or it may go some minutes late", "اسمح بالمنبهات، وإلا فقد يتأخر بضع دقائق"), neutralTile = true, chevron = true, onClick = {
+                    runCatching { ctx.startActivity(android.content.Intent("android.settings.REQUEST_SCHEDULE_EXACT_ALARM", android.net.Uri.parse("package:" + ctx.packageName)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                }) }
+            }
         }
     }
 }

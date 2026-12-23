@@ -44,6 +44,17 @@ class Walk {
             page("02-services", null, Tab.SERVICES); page("03-codes", null, Tab.CODES); page("04-ads", null, Tab.ADS)
             page("05-chat", Page(Page.Kind.THREAD, mum, "+966500000045")); page("06-bank", Page(Page.Kind.THREAD, bank, "AlBank")); page("07-suspicious", Page(Page.Kind.THREAD, scam, "0551112233"))
             page("08-new", Page(Page.Kind.NEW))
+            // The sheets that come up from the bottom.
+            fun tr(ar: String, en: String) = if (lang == 1) ar else en
+            fun sheet(name: String, from: () -> Unit, open: () -> Unit) = h.step("$p-$name") { h.vm { v -> v.stack.clear() }; from(); h.settle(); open(); h.settle() }
+            fun close() { runCatching { androidx.test.espresso.Espresso.pressBackUnconditionally() }; h.settle() }
+            val inChat = { h.vm { v -> v.stack.add(Page(Page.Kind.THREAD, mum, "+966500000045")) }; h.until("the chat") { h.shows("لا تنسَ تجيب الخبز") } }
+            sheet("20-message-menu", inChat) { h.hold("لا تنسَ تجيب الخبز وأنت راجع", true) }; close()
+            sheet("21-chat-menu", inChat) { h.desc(tr("المزيد", "More")) }; h.step("$p-22-move") { h.text(tr("نقل إلى تبويب آخر", "Move to another tab")) }; close()
+            sheet("23-delete-chat", inChat) { h.desc(tr("المزيد", "More")); h.text(tr("حذف المحادثة", "Delete the conversation")) }; close()
+            sheet("24-block", { h.vm { v -> v.stack.add(Page(Page.Kind.THREAD, scam, "0551112233")) } }) { h.text(tr("حظر وحذف", "Block and delete")) }; close()
+            sheet("25-when", { h.vm { v -> v.stack.add(Page(Page.Kind.NEW)) } }) { h.text(tr("وقت الإرسال", "When")) }
+            h.step("$p-26-day") { h.text(tr("اختر يومًا ووقتًا", "Choose a day and time")) }; h.step("$p-27-time") { h.text(tr("تم", "Done")) }; close()
             page("09-search", Page(Page.Kind.SEARCH)); h.step("$p-10-found") { h.vm { v -> v.stack.clear(); v.stack.add(Page(Page.Kind.SEARCH, a = "x")) }; rule.waitForIdle(); h.typeInto(if (lang == 1) "ابحث في كل الرسائل" else "Search all messages", "موعد"); Thread.sleep(900) }
             page("11-clean", Page(Page.Kind.CLEAN)); page("12-old-codes", Page(Page.Kind.CLEAN_LIST, a = CleanKind.CODES.name))
             page("13-settings", Page(Page.Kind.SETTINGS)); scrolled("13-settings-2"); scrolled("13-settings-3")

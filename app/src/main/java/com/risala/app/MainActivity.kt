@@ -32,6 +32,8 @@ class MainActivity : FragmentActivity() {
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
 
+    override fun onResume() { super.onResume(); vm.resumed() }
+
     override fun onStop() {
         super.onStop()
         // Turning or folding the phone is not leaving it.

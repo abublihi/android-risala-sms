@@ -8,8 +8,10 @@
 |---|---|
 | `Walk` | Opens every screen in Arabic light and English dark, and checks each text for being cut, split or covered |
 | `Flows` | A phone with over 20,000 messages: reads, sends, searches, cleans with one message taken out, moves and blocks senders, automatic deletion, scheduling, and private chats with a real screen lock. Each step is checked in the phone's own message store. Also prints speeds |
+| `More` | An empty phone, long texts and emoji, a picture message, no network and sending again, a reply from the notification, a waiting message (seen, cancelled, sent once at its time), text handed over by another app, backup and restore, deleting a chat, the app lock |
+| `Bare` | The first run with nothing allowed, and another app being the main one |
 | `Live` | Real text messages sent to the emulator: arrival, sorting, notifications |
-| `Folds` | A half-open foldable, as a book and as a laptop, and that the open chat and unsent text stay when the screen restarts |
+| `Folds` | A half-open foldable, as a book and as a laptop, that the open chat and unsent text stay when the screen restarts, and that a half-written message and a search stay when the phone is really opened and closed |
 
 Results are on the `e2e` branch: `README.md` has the table, each folder a `report.txt` and the pictures, problems boxed in red.
 

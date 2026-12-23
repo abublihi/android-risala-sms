@@ -15,15 +15,15 @@ case "$SCREEN" in
   flip-cover)     SIZE=720x760;   DPI=320; FONTS="1.0 1.3" ;;                              # 360×380 dp, flip phone cover screen
   small)          SIZE=1080x1920; DPI=480; FONTS="1.0 1.5" ;;                              # 360×640 dp, small phone
   fold-cover)     SIZE=903x2315;  DPI=420; FONTS="1.0 1.5" ;;                              # 344×882 dp, foldable folded (narrow)
-  phone)          SIZE=1080x2340; DPI=440; FONTS="1.0 1.5"; MORE="Flows Live Folds" ;;     # 393×851 dp, usual phone
+  phone)          SIZE=1080x2340; DPI=440; FONTS="1.0 1.5"; MORE="Flows More Live Folds Bare" ;;     # 393×851 dp, usual phone
   large)          SIZE=1290x2796; DPI=480; FONTS="1.0 1.5" ;;                              # 430×932 dp, large phone
   phone-land)     SIZE=2340x1080; DPI=440; FONTS="1.0 1.3" ;;                              # 851×393 dp, phone on its side
-  fold-open)      SIZE=1811x2176; DPI=420; FONTS="1.0 1.3"; MORE="Flows Folds" ;;          # 690×829 dp, foldable unfolded
+  fold-open)      SIZE=1811x2176; DPI=420; FONTS="1.0 1.3"; MORE="Flows More Folds" ;;          # 690×829 dp, foldable unfolded
   fold-open-land) SIZE=2176x1811; DPI=420; FONTS="1.0 1.3"; MORE="Folds" ;;                # 829×690 dp, unfolded on its side
   tablet)         SIZE=1600x2560; DPI=320; FONTS="1.0 1.3" ;;                              # 800×1280 dp, tablet
   tablet-land)    SIZE=2560x1600; DPI=320; FONTS="1.0 1.3" ;;                              # 1280×800 dp, tablet on its side
   tablet-large)   SIZE=2048x2732; DPI=320; FONTS="1.0 1.3" ;;                              # 1024×1366 dp, large tablet
-  android-10|android-15) SIZE=1080x2340; DPI=440; FONTS="1.0"; MORE="Flows Live" ;;        # the usual phone on an old and a new Android
+  android-10|android-15) SIZE=1080x2340; DPI=440; FONTS="1.0"; MORE="Flows More Live Bare" ;;        # the usual phone on an old and a new Android
   *) echo "unknown screen $SCREEN"; exit 2 ;;
 esac
 
@@ -46,6 +46,10 @@ prepare() { # a clean app that is the phone's messages app
   adb shell pm clear "$PKG" >/dev/null
   for P in READ_CONTACTS POST_NOTIFICATIONS READ_PHONE_STATE READ_SMS SEND_SMS RECEIVE_SMS RECEIVE_MMS RECEIVE_WAP_PUSH; do adb shell pm grant "$PKG" android.permission.$P >/dev/null 2>&1 || true; done
   adb shell cmd role add-role-holder --user 0 android.app.role.SMS "$PKG" 2>&1 | head -3
+  if [ "$1" = Bare ]; then # as on the first day: not the main app, nothing allowed
+    adb shell cmd role remove-role-holder --user 0 android.app.role.SMS "$PKG"
+    adb shell pm clear "$PKG" >/dev/null
+  fi
   adb shell input keyevent KEYCODE_WAKEUP
   adb shell wm dismiss-keyguard 2>/dev/null || true
 }
@@ -53,7 +57,7 @@ prepare() { # a clean app that is the phone's messages app
 run() { # run <class> <label>
   local NAME LOG; NAME=$(echo "$1" | tr '[:upper:]' '[:lower:]'); LOG="e2e-out/$2-$NAME.log"
   echo "::group::$2 $1"
-  prepare; adb logcat -b crash -c
+  prepare "$1"; adb logcat -b crash -c
   timeout 1500 adb shell am instrument -w -r -e class "$PKG.$1" -e label "$2" "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > "$LOG" 2>&1
   tail -30 "$LOG"
   mkdir -p "e2e-out/$2/$NAME"
