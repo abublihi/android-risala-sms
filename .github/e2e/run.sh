@@ -82,18 +82,24 @@ send_texts() { # real text messages, once the Live test says it is ready
   sleep 4; adb emu sms send 0551239999 "Your parcel is on hold. Pay the fee within 24 hours: http://track-pay.example/x1"
 }
 
-speed() { # opening, scrolling and memory with a full phone (a debug build on an emulator that draws without a graphics chip)
+speed() { # opening, scrolling and memory with a full phone, on the app as people install it (the emulator draws without a graphics chip)
   run Full "$1"
-  local OUT="e2e-out/$1/full/speed.txt" T; sleep 3
+  adb install -r app/build/outputs/apk/release/app-release.apk || STATUS=1
+  adb logcat -b crash -c
+  local OUT="e2e-out/$1/full/speed.txt" T W H; sleep 3
   { echo "Opening from closed, milliseconds:"
     for _ in 1 2 3 4 5 6; do adb shell am force-stop "$PKG"; sleep 2; T=$(adb shell am start -W -n "$PKG/.MainActivity" | grep TotalTime | tr -dc 0-9); echo "  $T"; sleep 3; done
     echo "Memory after opening:"; adb shell dumpsys meminfo "$PKG" | grep -E "TOTAL PSS|TOTAL:|Java Heap:|Native Heap:|Graphics:" | head -6
-    local W H; W=$(echo "$SIZE" | cut -dx -f1); H=$(echo "$SIZE" | cut -dx -f2)
+    W=$(echo "$SIZE" | cut -dx -f1); H=$(echo "$SIZE" | cut -dx -f2)
     adb shell dumpsys gfxinfo "$PKG" reset >/dev/null
     for _ in $(seq 1 20); do adb shell input swipe $((W/3)) $((H*7/10)) $((W/3)) $((H*3/10)) 120; sleep 0.3; done
     echo "Scrolling the list, 20 quick swipes:"; adb shell dumpsys gfxinfo "$PKG" | grep -E "Total frames|Janky frames|50th|90th|95th|99th" | head -7
     echo "Memory after scrolling:"; adb shell dumpsys meminfo "$PKG" | grep -E "TOTAL PSS|TOTAL:" | head -2
   } > "$OUT" 2>&1
+  # The installed app must still be running after all this: a build that is made smaller can break in its own ways.
+  for P in "" "key"; do [ -n "$P" ] && adb shell input tap $((W/2)) $((H*4/10)) && sleep 3; adb exec-out screencap -p > "e2e-out/$1/full/release$P.png"; done
+  if ! adb shell pidof "$PKG" >/dev/null || adb logcat -d -b crash | grep -q "$PKG"; then STATUS=1; echo "THE RELEASE APP STOPPED" >> "$OUT"; adb logcat -d -b crash | tail -40 >> "$OUT"; fi
+  adb install -r -g "$APK" >/dev/null 2>&1
   echo "::group::$1 speed"; cat "$OUT"; echo "::endgroup::"
 }
 
