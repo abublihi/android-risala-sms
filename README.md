@@ -1,0 +1,34 @@
+# رسالة · Risala
+
+تطبيق رسائل نصية لأندرويد: مرتب، سريع، ولا يملك إذن الإنترنت أصلًا.
+
+## المزايا
+
+- **كل نوع في مكانه**: المحادثات، والخدمات (البنوك والفواتير والتوصيل)، والرموز، والإعلانات. الترتيب يتم داخل الهاتف وقت وصول الرسالة، ورسائل جهات اتصالك تبقى في المحادثات دائمًا.
+- **حذف تلقائي**: رموز التحقق بعد ٢٤ ساعة، والإعلانات بعد ٧ أيام. يشمل الرسائل التي تصل بعد تثبيت التطبيق فقط، ولا يحذف إلا ما كان واضحًا، ولا يمس ما ميّزته بنجمة. ويمكن إيقافه.
+- **تنظيف القديم**: تُجمع الرموز أو الإعلانات القديمة في قائمة واحدة محددة كلها، تستثني منها ما تريد وتحذف الباقي.
+- **بحث** في كل الرسائل باسم أو كلمة أو رقم أو تاريخ أو نوع، ويفهم اختلاف كتابة الهمزات والتشكيل. وبحث داخل المحادثة نفسها.
+- **رسالة جديدة** بنفس شكل صفحة الإضافة في تطبيق أهلّة، مع الإرسال لاحقًا بالتاريخ الهجري أو الميلادي.
+- **تنبيه من الاحتيال**: الرسالة المشبوهة تصل بلا رابط يُفتح بلمسة، مع سبب التنبيه.
+- **المحادثات الخاصة** (اختيارية ومطفأة): تُشفّر داخل الهاتف وتُفتح بالبصمة. الشرح وطريقة التفعيل في الدليل داخل التطبيق. التشفير يحمي ما هو محفوظ في الهاتف، أما الرسالة النصية نفسها فتمر بشبكة شركة الاتصالات بلا تشفير.
+- **نسخة احتياطية** في ملف واحد مقفل بكلمة مرور.
+- عربي وإنجليزي، فاتح وداكن، ومن الهاتف الصغير إلى القابل للطي والتابلت.
+
+## In English
+
+An Android text-messages app that is tidy, fast, and does not have the internet permission at all.
+
+- Messages are sorted on the phone into Chats, Services, Codes and Ads. Your contacts always stay in Chats.
+- Codes are deleted after 24 hours and ads after 7 days: only ones that arrive after the app is installed, only clear ones, and never starred ones. You can turn this off.
+- Clean-up gathers old codes or ads in one list, all selected; take out what you want to keep and delete the rest.
+- Search everywhere or inside a chat. Send later by Hijri or Gregorian date. Suspicious messages say why and their links do not open with one tap.
+- Private chats are optional and off: encrypted on the phone, opened with a fingerprint. This protects what is stored; a text message itself still crosses the carrier's network unencrypted.
+- Password-locked backup file. Arabic and English, light and dark, small phones to foldables and tablets.
+
+## Build
+
+```bash
+gradle :app:assembleRelease
+```
+
+Every push to `main` builds the APK and publishes it under [Releases](../../releases) as `Risala.apk`. Android 8 or later.

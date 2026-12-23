@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Runs the tests in app/src/androidTest on the running emulator for one screen, once per font size, and copies
+# the pictures and reports to e2e-out/<screen>-font<size>/<test>/.
+# Usage: run.sh <screen>   (the screens are listed in the case below and in .github/workflows/e2e.yml)
+set -u
+SCREEN="$1"
+PKG=com.risala.app
+APK=app/build/outputs/apk/debug/app-debug.apk
+TEST_APK=app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+
+# size in pixels, density in dpi (dp = px * 160 / dpi), font sizes, tests besides the walk (run at the first font size)
+MORE=""
+case "$SCREEN" in
+  tiny)           SIZE=640x1136;  DPI=320; FONTS="1.0 1.5" ;;                              # 320×568 dp, very small phone
+  flip-cover)     SIZE=720x760;   DPI=320; FONTS="1.0 1.3" ;;                              # 360×380 dp, flip phone cover screen
+  small)          SIZE=1080x1920; DPI=480; FONTS="1.0 1.5" ;;                              # 360×640 dp, small phone
+  fold-cover)     SIZE=903x2315;  DPI=420; FONTS="1.0 1.5" ;;                              # 344×882 dp, foldable folded (narrow)
+  phone)          SIZE=1080x2340; DPI=440; FONTS="1.0 1.5"; MORE="Flows Live Folds" ;;     # 393×851 dp, usual phone
+  large)          SIZE=1290x2796; DPI=480; FONTS="1.0 1.5" ;;                              # 430×932 dp, large phone
+  phone-land)     SIZE=2340x1080; DPI=440; FONTS="1.0 1.3" ;;                              # 851×393 dp, phone on its side
+  fold-open)      SIZE=1811x2176; DPI=420; FONTS="1.0 1.3"; MORE="Flows Folds" ;;          # 690×829 dp, foldable unfolded
+  fold-open-land) SIZE=2176x1811; DPI=420; FONTS="1.0 1.3"; MORE="Folds" ;;                # 829×690 dp, unfolded on its side
+  tablet)         SIZE=1600x2560; DPI=320; FONTS="1.0 1.3" ;;                              # 800×1280 dp, tablet
+  tablet-land)    SIZE=2560x1600; DPI=320; FONTS="1.0 1.3" ;;                              # 1280×800 dp, tablet on its side
+  tablet-large)   SIZE=2048x2732; DPI=320; FONTS="1.0 1.3" ;;                              # 1024×1366 dp, large tablet
+  android-10|android-15) SIZE=1080x2340; DPI=440; FONTS="1.0"; MORE="Flows Live" ;;        # the usual phone on an old and a new Android
+  *) echo "unknown screen $SCREEN"; exit 2 ;;
+esac
+
+adb wait-for-device
+adb shell pm disable-user --user 0 com.google.android.apps.nexuslauncher >/dev/null 2>&1 || true
+adb shell settings put global hide_error_dialogs 1
+for S in window_animation_scale transition_animation_scale animator_duration_scale; do adb shell settings put global $S 0; done
+adb shell settings put system accelerometer_rotation 0
+adb shell settings put secure show_ime_with_hard_keyboard 0
+adb shell wm size "$SIZE"
+adb shell wm density "$DPI"
+sleep 3
+adb install -r -g "$APK" || exit 1
+adb install -r -g "$TEST_APK" || exit 1
+
+STATUS=0
+mkdir -p e2e-out
+
+prepare() { # a clean app that is the phone's messages app
+  adb shell pm clear "$PKG" >/dev/null
+  for P in READ_CONTACTS POST_NOTIFICATIONS READ_PHONE_STATE READ_SMS SEND_SMS RECEIVE_SMS RECEIVE_MMS RECEIVE_WAP_PUSH; do adb shell pm grant "$PKG" android.permission.$P >/dev/null 2>&1 || true; done
+  adb shell cmd role add-role-holder --user 0 android.app.role.SMS "$PKG" 2>&1 | head -3
+  adb shell input keyevent KEYCODE_WAKEUP
+  adb shell wm dismiss-keyguard 2>/dev/null || true
+}
+
+run() { # run <class> <label>
+  local NAME LOG; NAME=$(echo "$1" | tr '[:upper:]' '[:lower:]'); LOG="e2e-out/$2-$NAME.log"
+  echo "::group::$2 $1"
+  prepare
+  timeout 1500 adb shell am instrument -w -r -e class "$PKG.$1" -e label "$2" "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > "$LOG" 2>&1
+  tail -30 "$LOG"
+  mkdir -p "e2e-out/$2/$NAME"
+  adb pull "/sdcard/Android/data/$PKG/files/e2e/$2/$NAME/." "e2e-out/$2/$NAME/" >/dev/null 2>&1 || true
+  if ! grep -q "^OK (1 test)" "$LOG"; then
+    STATUS=1
+    echo "::error title=$2 $1::$(grep -m1 -A2 'problems,' "$LOG" | tr '\n' ' ' | cut -c1-300)"
+    if [ ! -f "e2e-out/$2/$NAME/report.txt" ]; then
+      { echo "no report: the test crashed or timed out"; grep -m1 -A25 "stack=" "$LOG"; echo; adb logcat -d -b crash | tail -60; } > "e2e-out/$2/$NAME/report.txt"
+    fi
+  fi
+  echo "::endgroup::"
+}
+
+send_texts() { # real text messages, once the Live test says it is ready
+  adb logcat -c
+  for _ in $(seq 1 240); do adb logcat -d -s RISALA_LIVE | grep -q READY && break; sleep 1; done
+  sleep 2; adb emu sms send 0500000018 "See you after Maghrib"
+  sleep 4; adb emu sms send 0509990001 "Your verification code is 739104. Do not share it."
+  sleep 4; adb emu sms send 0551239999 "Your parcel is on hold. Pay the fee within 24 hours: http://track-pay.example/x1"
+}
+
+FIRST=1
+for FONT in $FONTS; do
+  adb shell settings put system font_scale "$FONT"
+  run Walk "$SCREEN-font$FONT"
+  if [ "$FIRST" = 1 ]; then
+    for M in $MORE; do
+      if [ "$M" = Live ]; then send_texts & fi
+      run "$M" "$SCREEN-font$FONT"
+      wait
+    done
+  fi
+  FIRST=0
+done
+adb shell settings put system font_scale 1.0
+exit $STATUS

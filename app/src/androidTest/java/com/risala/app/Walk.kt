@@ -1,0 +1,53 @@
+package com.risala.app
+
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.test.core.app.ActivityScenario
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.risala.app.core.Norm
+import com.risala.app.data.CleanKind
+import com.risala.app.ui.Page
+import com.risala.app.ui.Tab
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** Opens every screen in Arabic (light) and English (dark) on the size and font the script has set, and checks every text on it. */
+@RunWith(AndroidJUnit4::class)
+class Walk {
+    @get:Rule val rule = createEmptyComposeRule()
+
+    @Test fun walk() {
+        val h = Harness(rule, "walk"); val st = h.st
+        Seed.people(h.ctx); Seed.messages(h.ctx)
+        st.prefs.indexed = false
+        st.prefs.set { it.copy(onboarded = false, language = 1, theme = 1, hijri = true) }
+        h.scenario = ActivityScenario.launch(MainActivity::class.java)
+        h.step("00-start") {}
+        runBlocking { st.contacts.load(); st.sync() }
+        val mum = runBlocking { st.dao.threadOf(Norm.phoneKey("+966500000045"))!! }; val bank = runBlocking { st.dao.threadOf("albank")!! }; val scam = runBlocking { st.dao.threadOf(Norm.phoneKey("0551112233"))!! }
+        for ((lang, theme) in listOf(1 to 1, 2 to 2)) {
+            val p = if (lang == 1) "ar" else "en"
+            st.prefs.set { it.copy(onboarded = true, language = lang, theme = theme, privateOn = false) }
+            fun page(name: String, x: Page?, tab: Tab = Tab.CHATS) = h.step("$p-$name") { h.vm { v -> v.tab = tab; v.stack.clear(); if (x != null) v.stack.add(x) } }
+            fun scrolled(name: String) = h.step("$p-$name") { rule.onAllNodes(isRoot())[0].performTouchInput { swipeUp(height * 0.75f, height * 0.2f, 500) } }
+            page("01-chats", null); scrolled("01-chats-2")
+            page("02-services", null, Tab.SERVICES); page("03-codes", null, Tab.CODES); page("04-ads", null, Tab.ADS)
+            page("05-chat", Page(Page.Kind.THREAD, mum, "+966500000045")); page("06-bank", Page(Page.Kind.THREAD, bank, "AlBank")); page("07-suspicious", Page(Page.Kind.THREAD, scam, "0551112233"))
+            page("08-new", Page(Page.Kind.NEW))
+            page("09-search", Page(Page.Kind.SEARCH)); h.step("$p-10-found") { h.vm { v -> v.stack.clear(); v.stack.add(Page(Page.Kind.SEARCH, a = "x")) }; rule.waitForIdle(); h.typeInto(if (lang == 1) "ابحث في كل الرسائل" else "Search all messages", "موعد"); Thread.sleep(900) }
+            page("11-clean", Page(Page.Kind.CLEAN)); page("12-old-codes", Page(Page.Kind.CLEAN_LIST, a = CleanKind.CODES.name))
+            page("13-settings", Page(Page.Kind.SETTINGS)); scrolled("13-settings-2"); scrolled("13-settings-3")
+            page("14-guide", Page(Page.Kind.GUIDE)); h.step("$p-14-guide-open") { h.text(if (lang == 1) "كيف تُرتّب الرسائل" else "How messages are sorted") }
+            page("15-guide-private", Page(Page.Kind.GUIDE_PRIVATE)); scrolled("15-guide-private-2"); page("16-privacy", Page(Page.Kind.PRIVACY)); page("17-blocked", Page(Page.Kind.BLOCKED))
+            st.prefs.set { it.copy(privateOn = true) }
+            page("18-private-locked", null, Tab.PRIVATE); page("19-chats-five-tabs", null)
+            st.prefs.set { it.copy(privateOn = false) }
+        }
+        h.finish()
+    }
+}

@@ -1,0 +1,78 @@
+# expected	sender	contact(1/0)	message. Written by hand for the test; the model is not trained on these.
+CODE	AlBank	0	رمز التحقق هو 482916 صالح لمدة 5 دقائق. لا تشارك الرمز مع أي شخص.
+CODE	NAFATH	0	عزيزي المستخدم، رمز الدخول لمرة واحدة: 7731
+CODE	Absher	0	رمز التفعيل ٣٣٤٥٢١ لإتمام عملية الدخول
+CODE	STORE	0	Your verification code is 224910. It expires in 10 minutes.
+CODE	Google	0	G-583920 is your Google verification code.
+CODE	WhatsApp	0	Your WhatsApp code: 123-456 Don't share this code with others
+CODE	MyBank	0	OTP 882134 for purchase of SAR 249.00 at NOON. Do not share it with anyone.
+CODE	Bank	0	لإتمام شراء بمبلغ 1,250.00 ريال من متجر الأجهزة استخدم الرمز 918273 ولا تفصح عنه لأحد
+CODE	Telecom	0	كلمة المرور المؤقتة: 55821
+CODE	Taxi	0	كود التفعيل الخاص بك 4417
+CODE	72443	0	Use 660142 as your login code
+CODE	Delivery	0	رمز الاستلام لطلبك 8842، سلمه للمندوب عند الباب
+CODE	Uber	0	Your Uber code is 5521. Never share this code.
+CODE	Health	0	رقم التحقق للدخول إلى حسابك هو 903311
+CODE	Gov	0	رمز التوثيق: 12890 للخدمة المطلوبة
+CODE	Shop	0	مرحبًا، الكود 7719 لتأكيد رقم جوالك
+CODE	Insta	0	Tap to reset or use 382 114 to log in
+CODE	Card	0	الرقم السري المؤقت لبطاقة مدى المنتهية بـ 4432 هو 771203
+SERVICE	AlBank	0	شراء عبر نقاط البيع بمبلغ 84.50 ريال من بطاقة مدى *4432 لدى بقالة الحي في 2026-12-23 15:20
+SERVICE	AlBank	0	إيداع راتب بمبلغ 12,000 ريال في حسابك المنتهي بـ 9921. رصيدك 15,300 ريال
+SERVICE	AlBank	0	حوالة صادرة: 500 ريال إلى محمد. الرسوم 0.58 ريال
+SERVICE	Electric	0	فاتورتك لشهر رجب بمبلغ 312.40 ريال جاهزة. رقم الحساب 30012345678
+SERVICE	Clinic	0	تذكير بموعدك يوم الأحد 18 رجب الساعة 10:30 صباحًا في عيادة الأسنان. للتأكيد أرسل 1
+SERVICE	Courier	0	شحنتك رقم 7788120034 مع المندوب وسيتم تسليمها اليوم. تتبعها عبر https://courier.com/t/7788
+SERVICE	Courier	0	تم تسليم شحنتك رقم 7788120034. شكرًا لك
+SERVICE	School	0	ولي الأمر الكريم، اجتماع أولياء الأمور يوم الاثنين الساعة السابعة مساءً
+SERVICE	Telecom	0	استهلكت 80% من باقة الإنترنت. تتجدد الباقة بتاريخ 2027/01/02
+SERVICE	Airline	0	Your flight SV1020 departs 24 Dec at 08:15. Online check-in is now open.
+SERVICE	AlBank	0	Purchase of SAR 45.00 at COFFEE with card ending 4432. Balance SAR 2,310.10
+SERVICE	Traffic	0	تم تسجيل مخالفة مرورية برقم 88123311 بمبلغ 150 ريال
+SERVICE	Pharmacy	0	وصفتك جاهزة للاستلام من الصيدلية
+SERVICE	Store	0	طلبك 100233 قيد التجهيز وسنرسل لك رقم الشحنة قريبًا
+SERVICE	Water	0	نفيدكم بانقطاع المياه عن حي النرجس يوم الخميس من ٩ صباحًا إلى ٣ عصرًا للصيانة
+SERVICE	Bank	0	عزيزي العميل، لن نطلب منك رمز التحقق أو الرقم السري عبر الهاتف أبدًا
+SERVICE	University	0	تم رصد درجات الفصل الأول ويمكنك الاطلاع عليها من النظام الأكاديمي
+SERVICE	Hotel	0	Your booking 55231 at Riyadh Hotel is confirmed for 2 nights from 28 Dec.
+AD	FurnitureAD	0	خصم 30% على غرف النوم حتى نهاية الأسبوع! تسوق الآن من المعرض
+AD	Perfume-AD	0	اشتر واحد والثاني مجانا
+AD	Rest-AD	0	جديدنا برجر الترافل
+AD	Gym	0	اشترك ثلاثة أشهر بسعر شهرين. العرض لفترة محدودة. لإلغاء الاشتراك أرسل 0
+AD	Fashion	0	SALE up to 70% off everything! Shop now https://fashion.com/sale
+AD	Noon	0	استخدم كود NEW20 واحصل على خصم 20% على أول طلب
+AD	Travel	0	عروض الصيف وصلت! رحلات تبدأ من 399 ريال احجز الآن
+AD	Cafe	0	قهوتك علينا اليوم! زورونا في الفرع الجديد واستلم مشروبك مجانًا
+AD	Optics	0	تخفيضات اليوم الوطني 50% على النظارات الشمسية
+AD	Telecom	0	باقة جديدة بسعر خاص! اشترك الآن ووفر 40%
+AD	DealsKSA	0	White Friday deals are here. Save 60% with code WF60
+AD	0501234567	0	عروض تنظيف مكيفات بخصم 25% اتصل الآن أو أرسل واتساب
+AD	0559988776	0	عندنا أقوى العروض على نقل العفش وتغليف مجاني داخل الرياض
+SCAM	0551112233	0	شحنتك معلقة، ادفع الرسوم عبر http://track-pay.top/x1 خلال 24 ساعة
+SCAM	+447700900123	0	Your parcel is on hold. Pay the customs fee now: https://bit.ly/3xYz
+SCAM	0561237788	0	عزيزي العميل تم إيقاف بطاقتك البنكية. حدث بياناتك فورًا: http://bank-update.xyz
+SCAM	+212600112233	0	مبروك! ربحت جائزة 100,000 ريال من سحب المليون. تواصل واتساب +212600112233
+SCAM	0533344455	0	أنا موظف البنك، وصلك كود على جوالك أرسل الرمز لي لتفعيل حسابك
+SCAM	0544455667	0	وظيفة عن بعد راتب يومي 500 ريال بدون خبرة. سجل http://job-easy.online
+SCAM	0577766554	0	أبشر: عليك مخالفة غير مسددة سيتم مضاعفتها. سدد الآن absher-pay.click/pay
+SCAM	+15005550006	0	Congratulations! You have won a $1000 gift card. Claim here: http://claim-win.top
+SCAM	0598877665	0	استثمر 1000 ريال واحصل على أرباح يومية مضمونة. سجل في الرابط bit.ly/inv22
+SCAM	0512312312	0	لم نتمكن من تسليم طردك. حدث عنوانك وادفع 3 ريال: https://sa-post.info/a
+SCAM	0567890123	0	سداد مديونيات وقروض بدون كفيل خلال ساعة تواصل معنا http://wa.link/abc
+SCAM	0531231234	0	Your Netflix account has been suspended. Update your payment: http://netflix-renew.site
+PERSONAL	0501234567	1	لا تنسى تجيب الخبز وانت راجع
+PERSONAL	0501234567	1	الرمز حق الباب 4471
+PERSONAL	0501234567	1	شف هالعرض خصم 50% https://shop.com/x
+PERSONAL	0551239876	0	السلام عليكم، السيارة لسه متوفرة؟
+PERSONAL	0559871234	0	انا المندوب عند الباب ممكن تنزل تستلم
+PERSONAL	0501112222	0	هلا والله هذا رقمي الجديد احفظه عندك - سعد
+PERSONAL	0533221100	0	يعطيك العافية متى تجون تركبون المكيف؟
+PERSONAL	0544433221	0	Hi, is this still available? I can pick it up today
+PERSONAL	0522334455	0	وينك؟ لي ساعة انتظرك
+PERSONAL	0566677889	0	ممكن ترسل لي الموقع
+PERSONAL	0512345678	0	البيت رقم 1234 شارع التحلية، الباب الأسود
+PERSONAL	0555566677	0	صورت لك الأوراق وأرسلتها على الإيميل
+PERSONAL	0555123987	0	حولت لك 300 ريال شيك عليها
+PERSONAL	0505050505	0	كل عام وانتم بخير
+PERSONAL	0503030303	0	المبلغ وصل شكرًا أخوي
+PERSONAL	+966581112223	0	معك أبو فهد جار بيتكم، سيارتك مسكرة علي الله يعافيك

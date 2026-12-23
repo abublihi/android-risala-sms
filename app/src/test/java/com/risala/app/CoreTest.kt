@@ -1,0 +1,92 @@
+package com.risala.app
+
+import com.risala.app.core.Cat
+import com.risala.app.core.Classifier
+import com.risala.app.core.Hijri
+import com.risala.app.core.Lang
+import com.risala.app.core.Norm
+import com.risala.app.core.Pdu
+import com.risala.app.core.TextModel
+import com.risala.app.core.weekOffset
+import com.risala.app.data.Backup
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.time.LocalDate
+
+class CoreTest {
+    private val sorter = Classifier(TextModel.read(File("src/main/assets/model.bin").inputStream()))
+    private fun rows(name: String) = File("src/test/resources/$name.tsv").readLines().filter { it.isNotBlank() && !it.startsWith("#") }.map { it.split("\t") }
+
+    /** The share of right answers on hand-written messages, and what matters more: nothing important is up for automatic deletion. */
+    @Test fun sorting() {
+        val floor = mapOf("messages" to 0.97, "messages2" to 0.92, "messages3" to 0.85)
+        for ((file, least) in floor) {
+            val all = rows(file); var right = 0
+            for (r in all) {
+                val v = sorter.classify(r[1], r[3], r[2] == "1")
+                if (v.cat.name == r[0]) right++ else println("$file: wanted ${r[0]}, got ${v.cat} sure=${v.sure}: ${r[3]}")
+                val deletes = v.sure && (v.cat == Cat.CODE || v.cat == Cat.AD || v.cat == Cat.SCAM)
+                if (deletes) assertEquals("would be deleted by mistake: ${r[3]}", r[0], v.cat.name)
+            }
+            println("$file: $right of ${all.size}")
+            assertTrue("$file: $right of ${all.size}", right >= all.size * least)
+        }
+    }
+
+    @Test fun codesAreFound() {
+        fun code(s: String) = sorter.classify("Bank", s, false).code
+        assertEquals("482916", code("رمز التحقق هو 482916 صالح لمدة 5 دقائق"))
+        assertEquals("334521", code("رمز التفعيل ٣٣٤٥٢١"))
+        assertEquals("918273", code("لإتمام شراء بمبلغ 1,250.00 ريال استخدم الرمز 918273"))
+        assertEquals("771203", code("الرقم السري المؤقت لبطاقة مدى المنتهية بـ 4432 هو 771203"))
+        assertEquals("583920", code("G-583920 is your Google verification code."))
+        assertEquals("123456", code("Your WhatsApp code: 123-456"))
+    }
+
+    @Test fun contactsAreNeverSortedAway() { for (f in listOf("messages", "messages2", "messages3")) for (r in rows(f)) assertEquals(Cat.PERSONAL, sorter.classify("0501234567", r[3], true).cat) }
+
+    @Test fun sortingIsFast() {
+        val all = rows("messages"); repeat(20) { all.forEach { sorter.classify(it[1], it[3], false) } }
+        val t = System.nanoTime(); repeat(50) { all.forEach { sorter.classify(it[1], it[3], false) } }
+        val us = (System.nanoTime() - t) / 1000.0 / 50 / all.size
+        println("sorting: $us microseconds a message"); assertTrue("$us", us < 1000)
+    }
+
+    @Test fun pictureMessages() {
+        val img = ByteArray(70_000) { (it * 7).toByte() }
+        val b = Pdu.send(listOf("+966500000001"), listOf(Pdu.Part("text/plain", "text.txt", "السلام عليكم".toByteArray()), Pdu.Part("image/jpeg", "image.jpg", img)), "T1")
+        val m = Pdu.message(b)!!
+        assertEquals(Pdu.SEND_REQ, Pdu.typeOf(b)); assertEquals(listOf("+966500000001"), m.to); assertEquals(3, m.parts.size)
+        assertEquals("السلام عليكم", String(m.parts[1].data)); assertArrayEquals(img, m.parts[2].data)
+        assertNull(Pdu.notification(ByteArray(12) { 9 })); assertNull(Pdu.message(ByteArray(0)))
+    }
+
+    @Test fun dates() {
+        val l = Lang(true); val d = LocalDate.of(2026, 12, 23)
+        assertEquals("١٤ رجب (٧) ١٤٤٨", l.full(d)); assertEquals("٢٣ ديسمبر (١٢) ٢٠٢٦", l.other(d))
+        assertEquals("٢٠٦ رسائل", l.messages(206)); assertEquals("١٤٧ رمزًا", l.codes(147)); assertEquals("إعلانين", l.ads(2))
+        assertEquals(0, weekOffset(LocalDate.of(2026, 12, 19))); assertEquals(6, weekOffset(LocalDate.of(2026, 12, 18)))
+        // Every day of ten years goes to Hijri and back.
+        var x = LocalDate.of(2024, 1, 1); repeat(3650) { val h = Hijri.of(x); assertEquals(x, Hijri.toGregorian(h.year, h.month, h.day)); x = x.plusDays(1) }
+    }
+
+    @Test fun searchWords() {
+        assertTrue("موعد" in Norm.words(Norm.index("الموعد يوم الأحد")))
+        assertEquals("احمد* ٥".replace("٥", "5*"), Norm.query("أحمد ٥")); assertNull(Norm.query(" ؟ "))
+        assertEquals(listOf(7..10), Norm.marks("أنت: الموعد بكرة", "موعد"))
+        assertEquals(Norm.phoneKey("0501234567"), Norm.phoneKey("+966 50 123 4567"))
+    }
+
+    @Test fun backupNeedsItsPassword() {
+        val o = ByteArrayOutputStream(); val text = "{\"v\":1,\"x\":\"رسالة\"}".toByteArray()
+        Backup.seal(text, "secret1".toCharArray(), o)
+        assertArrayEquals(text, Backup.unseal(o.toByteArray().inputStream(), "secret1".toCharArray()))
+        assertNull(Backup.unseal(o.toByteArray().inputStream(), "wrong".toCharArray()))
+        assertTrue("رسالة" !in String(o.toByteArray()))
+    }
+}

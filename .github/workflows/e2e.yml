@@ -1,0 +1,113 @@
+name: E2E
+
+# Runs the app on an Android emulator for each common screen size, foldables and tablets included, and several
+# font sizes (app/src/androidTest): Walk opens every screen and checks for cut or overlapping text, Flows uses the
+# app like a person, Live receives real text messages, Folds bends a foldable.
+# Pictures and reports go to the "e2e" branch: one folder per screen and font size, problems boxed in red.
+on:
+  workflow_dispatch:
+    inputs:
+      screens:
+        description: 'Screens to run, as a JSON list (empty: all), e.g. ["phone-land","flip-cover"]'
+        required: false
+        default: ""
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Build the app and the test
+        run: gradle :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apks
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+
+  device:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        screen: ${{ fromJSON(inputs.screens != '' && inputs.screens || '["tiny","flip-cover","small","fold-cover","phone","large","phone-land","fold-open","fold-open-land","tablet","tablet-land","tablet-large","android-10","android-15"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apks
+          path: app/build/outputs/apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Walk the app on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.screen == 'android-10' && 29 || matrix.screen == 'android-15' && 35 || 34 }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot
+          script: bash .github/e2e/run.sh ${{ matrix.screen }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-${{ matrix.screen }}
+          path: e2e-out
+
+  report:
+    needs: device
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: e2e-*
+          path: /tmp/out
+          merge-multiple: true
+      - name: Summary and push to the e2e branch
+        run: |
+          cd /tmp/out
+          {
+            echo "# E2E ${GITHUB_SHA::7}"
+            echo
+            echo "| Screen · font | Test | Problems | Steps not run |"
+            echo "|---|---|---|---|"
+            for r in */*/report.txt; do
+              [ -f "$r" ] || continue
+              p=$(grep -m1 '^Problems:' "$r" | awk '{print $2}')
+              s=$(grep -m1 '^Steps that could not run:' "$r" | awk '{print $NF}')
+              echo "| ${r%%/*} | [$(basename "$(dirname "$r")")]($r) | ${p:-?} | ${s:-?} |"
+            done
+          } > README.md
+          cat README.md >> "$GITHUB_STEP_SUMMARY"
+          git init -q -b e2e
+          git config user.name abublihi
+          git config user.email "abublihi@users.noreply.github.com"
+          git add -A
+          git commit -qm "E2E from ${GITHUB_SHA::7}" || true
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" e2e

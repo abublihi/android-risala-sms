@@ -1,0 +1,284 @@
+package com.risala.app.ui
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
+import com.risala.app.core.Cat
+import com.risala.app.core.Flag
+import com.risala.app.core.Lang
+import com.risala.app.data.CleanKind
+import com.risala.app.data.Conv
+import com.risala.app.data.Msg
+import com.risala.app.data.St
+import com.risala.app.data.Store
+import com.risala.app.sms.Notifier
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+/** A tab: header, search and filters stay in place; on very low screens they scroll away with the list. */
+@Composable
+fun TabFrame(vm: AppVm, title: String, sub: String?, hint: String, scope: String, filters: (@Composable () -> Unit)? = null, state: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(), body: LazyListScope.() -> Unit) {
+    val l = LocalLang.current; val space = LocalSpace.current
+    val head: @Composable () -> Unit = {
+        Column {
+            TopBar(title, sub, compact = space.low) {
+                IconTileButton(Ic.broom, l.t("Clean up", "تنظيف")) { vm.open(Page(Page.Kind.CLEAN), space.wide) }
+                IconTileButton(Ic.gear, l.t("Settings", "الإعدادات")) { vm.open(Page(Page.Kind.SETTINGS), space.wide) }
+            }
+            SearchPill(hint, Modifier.padding(bottom = 10.dp)) { vm.open(Page(Page.Kind.SEARCH, a = scope), space.wide) }
+            Progress(vm)
+            if (filters != null) { filters(); Spacer(Modifier.height(6.dp)) }
+        }
+    }
+    Column(Modifier.fillMaxSize()) {
+        if (!space.low) head()
+        LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(bottom = LocalBarInset.current)) {
+            if (space.low) item(key = "head") { head() }
+            body()
+        }
+    }
+}
+
+@Composable
+private fun Progress(vm: AppVm) {
+    val p = vm.store.progress.collectAsState().value ?: return
+    val l = LocalLang.current; val cs = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 10.dp)) {
+        Text(l.t("Sorting your messages: ${p.first} of ${p.second}", "أرتّب رسائلك: ${l.num(p.first)} من ${l.num(p.second)}"), fontSize = 12.5.sp, lineHeight = 18.sp, color = cs.onSurfaceVariant)
+        LinearProgressIndicator({ p.first.toFloat() / p.second.coerceAtLeast(1) }, Modifier.padding(top = 6.dp).fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)), color = cs.primary, trackColor = cs.surfaceContainerHighest)
+    }
+}
+
+fun snippet(l: Lang, c: Conv): String = (if (c.mine) l.t("You: ", "أنت: ") else "") + when { c.snippet.isNotBlank() -> c.snippet; c.media -> l.t("Picture", "صورة"); else -> l.t("Message", "رسالة") }
+
+@Composable
+fun ChatsTab(vm: AppVm) {
+    val l = LocalLang.current; val st = LocalStore.current; val space = LocalSpace.current
+    val rows = vm.chats.collectAsLazyPagingItems()
+    val f by vm.chatFilter.collectAsState()
+    val unread by remember { st.dao.unreadConvs(0) }.collectAsState(0)
+    val unknown by remember { st.dao.unknownConvs(0) }.collectAsState(0)
+    var menu by remember { mutableStateOf<Conv?>(null) }
+    val open = vm.stack.lastOrNull()?.takeIf { it.kind == Page.Kind.THREAD }?.id
+    TabFrame(
+        vm, l.t("Chats", "المحادثات"), l.dow(LocalDate.now()) + " " + l.full(LocalDate.now()), l.t("Search a name, word or number", "ابحث عن اسم أو كلمة أو رقم"), "",
+        filters = { Pills(listOf(l.t("All", "الكل"), l.t("Unread", "غير المقروءة") + if (unread > 0) " " + l.num(unread) else "", l.t("Unknown", "غير المحفوظين") + if (unknown > 0) " " + l.num(unknown) else ""), f) { vm.chatFilter.value = it } },
+    ) {
+        empty(rows, Ic.chat, { if (f == 0) l.t("No chats yet", "لا محادثات بعد") else l.t("Nothing here", "لا شيء هنا") }, { if (f == 0) l.t("Messages from people will show here.", "تظهر هنا رسائل الأشخاص.") else null })
+        items(rows.itemCount, rows.itemKey { it.threadId }) { i ->
+            val c = rows[i] ?: return@items
+            val t = tones()
+            PersonRow(
+                c.address, nameOf(c.address), l.ago(c.date), AnnotatedString(snippet(l, c)), bold = c.unread > 0, first = i == 0, chosen = space.wide && open == c.threadId,
+                end = {
+                    if (c.scam) Tag(l.t("Suspicious", "مشبوهة"), t.wkC, t.wk)
+                    else if (c.status == St.FAILED && c.mine) Tag(l.t("Not sent", "لم تُرسل"), t.wkC, t.wk)
+                    else if (c.unread > 0) Badge(l.num(c.unread))
+                },
+                onLong = { menu = c },
+            ) { vm.open(Page(Page.Kind.THREAD, c.threadId, c.address), space.wide) }
+        }
+    }
+    menu?.let { c -> ThreadMenu(vm, c.threadId, c.address, Cat.PERSONAL) { menu = null } }
+}
+
+/** «Today», «This week», then months. */
+private fun bucket(l: Lang, ms: Long, today: LocalDate): String {
+    val d = Lang.at(ms).toLocalDate()
+    return when { d == today -> l.t("Today", "اليوم"); d.isAfter(today.minusDays(7)) -> l.t("This week", "هذا الأسبوع"); else -> l.monthTitle(d) }
+}
+
+@Composable
+private fun GroupHead(text: String, first: Boolean) = SectionLabel(text, Modifier.padding(start = 16.dp, end = 16.dp, top = if (first) 4.dp else 16.dp))
+
+fun serviceIcon(name: String, text: String): ImageVector { val t = com.risala.app.core.Norm.text("$name $text"); return when {
+    Regex("بنك|مصرف|bank|رصيد|شراء|حواله|بطاقه|ايداع|sar|purchase|balance").containsMatchIn(t) -> Ic.bank
+    Regex("شحن|طلبك|المندوب|توصيل|تسليم|ship|deliver|order|courier").containsMatchIn(t) -> Ic.box
+    Regex("موعد|عياده|مستشفي|حجز|appointment|clinic|booking|flight").containsMatchIn(t) -> Ic.cal
+    Regex("كهرب|فاتور|electric|bill|مياه").containsMatchIn(t) -> Ic.bolt
+    Regex("مدرس|جامع|الطالب|school|university").containsMatchIn(t) -> Ic.school
+    else -> Ic.services
+} }
+
+@Composable
+fun ServicesTab(vm: AppVm) {
+    val l = LocalLang.current; val t = tones(); val cs = MaterialTheme.colorScheme; val space = LocalSpace.current
+    val rows = vm.services.collectAsLazyPagingItems(); val today = LocalDate.now()
+    var menu by remember { mutableStateOf<Conv?>(null) }
+    TabFrame(vm, l.t("Services", "الخدمات"), l.t("Banks, bills and deliveries", "البنوك والفواتير والتوصيل"), l.t("Search a sender, amount or date", "ابحث عن جهة أو مبلغ أو موعد"), Cat.SERVICE.name) {
+        empty(rows, Ic.services, { l.t("No service messages", "لا رسائل خدمات") }, { null })
+        items(rows.itemCount, rows.itemKey { it.threadId }) { i ->
+            val c = rows[i] ?: return@items
+            val g = bucket(l, c.date, today)
+            val first = i == 0 || rows.peek(i - 1)?.let { bucket(l, it.date, today) } != g
+            val last = i == rows.itemCount - 1 || rows.peek(i + 1)?.let { bucket(l, it.date, today) } != g
+            Column {
+                if (first) GroupHead(g, i == 0)
+                MsgCardRow(first, last, { IconTile(serviceIcon(c.address, c.snippet), t.stC, t.st) }, nameOf(c.address), AnnotatedString(snippet(l, c)), l.ago(c.date, today), c.unread > 0, onLong = { menu = c }) { vm.open(Page(Page.Kind.THREAD, c.threadId, c.address), space.wide) }
+            }
+        }
+    }
+    menu?.let { c -> ThreadMenu(vm, c.threadId, c.address, Cat.SERVICE) { menu = null } }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun MsgCardRow(first: Boolean, last: Boolean, lead: @Composable () -> Unit, title: String, text: AnnotatedString, time: String? = null, bold: Boolean = false, lines: Int = 1, trailing: (@Composable () -> Unit)? = null, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        Modifier.padding(horizontal = 16.dp).fillMaxWidth().cardPiece(first, last, cs.surfaceContainerLowest, cs.outlineVariant).combinedClickable(onLongClick = onLong, onClick = onClick).heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        lead()
+        Column(Modifier.weight(1f)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f), fontSize = 16.sp, lineHeight = 22.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.SemiBold, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (time != null) Text(time, fontSize = 12.sp, lineHeight = 18.sp, color = if (bold) cs.primary else cs.onSurfaceVariant, maxLines = 1)
+            }
+            Text(text, fontSize = 13.5.sp, lineHeight = 20.sp, fontWeight = if (bold) FontWeight.Medium else FontWeight.Normal, color = if (bold) cs.onSurface else cs.onSurfaceVariant, maxLines = lines, overflow = TextOverflow.Ellipsis)
+        }
+        trailing?.invoke()
+    }
+}
+
+@Composable
+fun SmallTile(icon: ImageVector, label: String, onClick: () -> Unit) {
+    val cs = MaterialTheme.colorScheme
+    Box(Modifier.size(44.dp).clip(RoundedCornerShape(15.dp)).background(cs.surfaceVariant).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label }, contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(20.dp), tint = cs.onSurface) }
+}
+
+@Composable
+private fun CleanCard(vm: AppVm, kind: CleanKind, title: String, sub: String, bg: androidx.compose.ui.graphics.Color, fg: androidx.compose.ui.graphics.Color) {
+    val space = LocalSpace.current
+    DCard(Modifier.padding(horizontal = 16.dp).padding(top = 16.dp)) { DRow(null, title, sub, chevron = true, leading = { IconTile(Ic.broom, bg, fg) }, onClick = { vm.open(Page(Page.Kind.CLEAN_LIST, a = kind.name), space.wide) }) }
+}
+
+@Composable
+fun CodesTab(vm: AppVm) {
+    val l = LocalLang.current; val t = tones(); val cs = MaterialTheme.colorScheme; val st = LocalStore.current; val s = LocalSettings.current; val space = LocalSpace.current; val ctx = LocalContext.current
+    val rows = vm.codes.collectAsLazyPagingItems()
+    val old by remember { st.cleanCount(CleanKind.CODES) }.collectAsState(0)
+    val shown = remember { androidx.compose.runtime.mutableStateListOf<Long>() }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(rows.itemCount) { st.markCatRead(Cat.CODE) }
+    val hours = if (s.codesHours == 1) l.t("an hour", "ساعة") else if (s.codesHours == 168) l.t("a week", "أسبوع") else l.t("${s.codesHours} hours", "${l.num(s.codesHours)} ساعة")
+    TabFrame(vm, l.t("Codes", "الرموز"), if (s.codesAuto) l.t("Deleted by themselves after $hours", "تُحذف وحدها بعد $hours") else l.t("Kept until you delete them", "تبقى حتى تحذفها"), l.t("Search who sent a code", "ابحث عن جهة أرسلت رمزًا"), Cat.CODE.name) {
+        val head = rows.itemCount > 0 && (rows.peek(0)?.let { System.currentTimeMillis() - it.date < 15 * 60_000L } == true)
+        empty(rows, Ic.key, { l.t("No codes now", "لا رموز الآن") }, { l.t("A new code shows here, large and ready to copy.", "يظهر هنا الرمز الجديد كبيرًا وجاهزًا للنسخ.") })
+        if (head) item(key = "new") {
+            val m = rows[0] ?: return@item
+            Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(t.goldC).padding(horizontal = 18.dp, vertical = 14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(nameOf(m.address), Modifier.weight(1f), fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, color = t.gold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(l.ago(m.date), fontSize = 12.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, color = t.gold)
+                }
+                FitText(spaced(l.num(m.code ?: "")), Modifier.fillMaxWidth().padding(vertical = 4.dp), fontSize = 56.sp, minSize = 28.sp, fontWeight = FontWeight.Bold, color = cs.onSurface, fontFamily = Amiri, textAlign = TextAlign.Center)
+                BigButton(l.t("Copy code", "نسخ الرمز"), Modifier.fillMaxWidth(), t.gold, if (t.dark) androidx.compose.ui.graphics.Color(0xFF2A1F05) else androidx.compose.ui.graphics.Color.White, Ic.copy) { m.code?.let { Notifier.copy(ctx, it) }; vm.toast = l.t("Copied", "نُسخ الرمز") }
+                Text(l.t("Never give this code to anyone, even if they say they are the bank.", "لا تعطِ هذا الرمز لأحد، حتى لو قال إنه من البنك."), Modifier.padding(top = 10.dp), fontSize = 13.sp, lineHeight = 20.sp, color = t.gold)
+            }
+        }
+        val from = if (head) 1 else 0
+        if (rows.itemCount > from) item(key = "label") { GroupHead(l.t("Recent", "الأخيرة"), !head) }
+        items((rows.itemCount - from).coerceAtLeast(0), { i -> rows.peek(i + from)?.id ?: ("c$i" as Any) }) { k ->
+            val i = k + from; val m = rows[i] ?: return@items
+            val open = m.id in shown
+            val left = if (s.codesAuto && m.fresh && m.sure && !m.star) ((m.date + s.codesHours * Store.HOUR - System.currentTimeMillis()) / Store.HOUR).toInt() else -1
+            val note = when {
+                open -> m.body
+                m.star -> l.t("Kept", "محفوظ")
+                left < 0 -> l.ago(m.date)
+                left == 0 -> l.t("Deleted within an hour", "يُحذف خلال ساعة")
+                else -> l.t("Deleted in $left h", "يُحذف بعد " + l.count(left, "ساعة", "ساعتين", "ساعات", "ساعة"))
+            }
+            MsgCardRow(i == from, i == rows.itemCount - 1, { IconTile(Ic.key, t.goldC, t.gold) }, if (open) l.num(m.code ?: "") + " · " + nameOf(m.address) else nameOf(m.address), AnnotatedString(note), lines = if (open) 4 else 1,
+                trailing = {
+                    if (open) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SmallTile(Ic.copy, l.t("Copy code", "نسخ الرمز")) { m.code?.let { Notifier.copy(ctx, it) }; vm.toast = l.t("Copied", "نُسخ الرمز") }
+                        SmallTile(if (m.star) Ic.starFilled else Ic.star, if (m.star) l.t("Stop keeping", "إلغاء الحفظ") else l.t("Keep", "احتفظ به")) { scope.launch { st.dao.star(m.id, !m.star) } }
+                    } else SmallTile(Ic.eyeOff, l.t("Show the code", "إظهار الرمز")) { shown.add(m.id) }
+                },
+            ) { if (open) shown.remove(m.id) else shown.add(m.id) }
+        }
+        if (old > 0) item(key = "clean") { CleanCard(vm, CleanKind.CODES, l.t(l.codes(old) + " to review", if (old in 3..10) "${l.codes(old)} قديمة" else "${l.codes(old)} قديم".replace("رمزًا قديم", "رمزًا قديمًا")), l.t("From before. Check them and delete.", "من قبل، راجعها واحذفها"), t.goldC, t.gold) }
+    }
+}
+
+private fun spaced(c: String) = if (c.length == 6) c.take(3) + " " + c.drop(3) else c
+
+@Composable
+fun AdsTab(vm: AppVm) {
+    val l = LocalLang.current; val t = tones(); val st = LocalStore.current; val s = LocalSettings.current; val space = LocalSpace.current
+    val rows = vm.ads.collectAsLazyPagingItems(); val today = LocalDate.now()
+    val old by remember { st.cleanCount(CleanKind.ADS) }.collectAsState(0)
+    var block by remember { mutableStateOf<Msg?>(null) }; var menu by remember { mutableStateOf<Msg?>(null) }
+    LaunchedEffect(rows.itemCount) { st.markCatRead(Cat.AD) }
+    TabFrame(vm, l.t("Ads", "الإعلانات"), if (s.adsAuto) l.t("Silent, deleted after ${s.adsDays} days", "بلا تنبيه، وتُحذف وحدها بعد " + l.count(s.adsDays, "يوم", "يومين", "أيام", "يومًا")) else l.t("Silent", "بلا تنبيه"), l.t("Search a shop or an offer", "ابحث عن متجر أو عرض"), Cat.AD.name) {
+        empty(rows, Ic.horn, { l.t("No ads", "لا إعلانات") }, { l.t("Offers come here without a sound.", "تصل العروض إلى هنا بلا تنبيه.") })
+        items(rows.itemCount, rows.itemKey { it.id }) { i ->
+            val m = rows[i] ?: return@items
+            val g = bucket(l, m.date, today)
+            val first = i == 0 || rows.peek(i - 1)?.let { bucket(l, it.date, today) } != g
+            val last = i == rows.itemCount - 1 || rows.peek(i + 1)?.let { bucket(l, it.date, today) } != g
+            Column {
+                if (first) GroupHead(g, i == 0)
+                MsgCardRow(first, last, { IconTile(Ic.tag, t.roseC, t.rose) }, nameOf(m.address), AnnotatedString(m.body.replace('\n', ' ')), trailing = { SmallTile(Ic.block, l.t("Block ", "حظر ") + m.address) { block = m } }, onLong = { menu = m }) { vm.open(Page(Page.Kind.THREAD, m.threadId, m.address, m.id.toString()), space.wide) }
+            }
+        }
+        if (old > 0) item(key = "clean") { CleanCard(vm, CleanKind.ADS, l.t(l.ads(old) + " to review", if (old in 3..10) "${l.ads(old)} قديمة" else "${l.ads(old)} قديم".replace("إعلانًا قديم", "إعلانًا قديمًا")), l.t("Delete them all at once", "راجعها واحذفها دفعة واحدة"), t.roseC, t.rose) }
+    }
+    block?.let { m -> BlockSheet(vm, m.address) { block = null } }
+    menu?.let { m -> ThreadMenu(vm, m.threadId, m.address, Cat.AD) { menu = null } }
+}
+
+/** Shown instead of a list with nothing in it, but not while it is still loading. */
+fun <T : Any> LazyListScope.empty(rows: LazyPagingItems<T>, icon: ImageVector, title: () -> String, text: () -> String?) {
+    if (rows.itemCount == 0 && rows.loadState.refresh is LoadState.NotLoading) item(key = "empty") { Empty(icon, title(), text(), Modifier.padding(top = 40.dp)) }
+}

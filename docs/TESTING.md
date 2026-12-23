@@ -1,0 +1,18 @@
+# Tests
+
+**On every push, `build.yml`**: unit tests (`CoreTest`), the APK, and a check that the app has no internet permission.
+
+**On every push, `e2e.yml`**: an Android emulator at 12 screen sizes (small phone, flip cover, foldable closed and open, tablets, both directions) at two font sizes each, and the usual phone on Android 10 and 15.
+
+| Test | What it does |
+|---|---|
+| `Walk` | Opens every screen in Arabic light and English dark, and checks each text for being cut, split or covered |
+| `Flows` | A phone with over 20,000 messages: reads, sends, searches, cleans with one message taken out, moves and blocks senders, automatic deletion, scheduling, and private chats with a real screen lock. Each step is checked in the phone's own message store. Also prints speeds |
+| `Live` | Real text messages sent to the emulator: arrival, sorting, notifications |
+| `Folds` | A half-open foldable, as a book and as a laptop, and that the open chat and unsent text stay when the screen restarts |
+
+Results are on the `e2e` branch: `README.md` has the table, each folder a `report.txt` and the pictures, problems boxed in red.
+
+One screen only: run the workflow by hand with, for example, `["phone"]`.
+
+**Not covered**: a real phone and carrier, picture messages over a real network, two SIM cards, fingerprint hardware (the test uses the PIN).
