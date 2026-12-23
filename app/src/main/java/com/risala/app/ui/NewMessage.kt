@@ -97,6 +97,7 @@ fun NewPage(vm: AppVm, to: String, body: String) {
             }
         }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp).navigationBarsPadding()) {
+            if (sims.size > 1) SimRow(sims, sub) { sub = it; st.prefs.set { p -> p.copy(sub = it) } }
             Column(Modifier.padding(horizontal = 22.dp)) {
                 Field(name, { name = it; number = "" }, l.t("Name or number", "اسم أو رقم"), Modifier.fillMaxWidth().padding(vertical = 4.dp), 32, single = true, style = TextStyle(fontFamily = Amiri, fontWeight = FontWeight.Bold))
                 Box(Modifier.fillMaxWidth().height(2.dp).background(cs.primary))
@@ -140,12 +141,6 @@ fun NewPage(vm: AppVm, to: String, body: String) {
                     if (pic != null) DRow(null, l.t("Picture", "صورة"), leading = { Picture(pic!!, Modifier.size(48.dp).clip(RoundedCornerShape(14.dp))) }) { SmallTile(Ic.close, l.t("Remove the picture", "إزالة الصورة")) { pic = null } }
                     else DRow(Ic.plus, l.t("Add a picture", "إضافة صورة"), titleColor = cs.primary, onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) })
                 }
-                if (sims.size > 1) DCard {
-                    Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
-                        Label(l.t("Send from", "أرسل من")); Spacer(Modifier.height(8.dp))
-                        Seg(sims.map { it.name.ifBlank { l.t("SIM ", "شريحة ") + l.num(it.slot) } }, sims.indexOfFirst { it.id == sub }.coerceAtLeast(0)) { sub = sims[it].id; st.prefs.set { p -> p.copy(sub = sub) } }
-                    }
-                }
             }
         }
     }
@@ -174,4 +169,40 @@ fun PeopleSheet(onClose: () -> Unit, onPick: (com.risala.app.data.Person) -> Uni
 fun PlainSheet(onClose: () -> Unit, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     val cs = MaterialTheme.colorScheme
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onClose, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = cs.background, shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp), sheetMaxWidth = 560.dp, content = content)
+}
+
+/** The carrier's name, or the number of the slot when the carrier gives none. */
+fun simName(l: Lang, s: com.risala.app.sms.Sim) = s.name.ifBlank { l.t("SIM ", "شريحة ") + l.num(s.slot) }
+
+/** A SIM card with the number of its slot. */
+@Composable
+fun SimIcon(s: com.risala.app.sms.Sim, tint: androidx.compose.ui.graphics.Color) {
+    Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+        Icon(Ic.sim, null, Modifier.size(24.dp), tint = tint)
+        // The number is part of the picture, so it does not grow with the font size.
+        val px = with(androidx.compose.ui.platform.LocalDensity.current) { 11.dp.toSp() }
+        Text(LocalLang.current.num(s.slot), Modifier.padding(top = 3.dp), fontSize = px, lineHeight = px * 1.2f, fontWeight = FontWeight.Bold, color = tint)
+    }
+}
+
+/** Which SIM sends: at the top, so it is seen before writing. */
+@Composable
+private fun SimRow(sims: List<com.risala.app.sms.Sim>, chosen: Int, onPick: (Int) -> Unit) {
+    val l = LocalLang.current; val cs = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 16.dp, top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Label(l.t("Send from", "أرسل من"))
+        Row(Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(cs.surfaceContainerHighest).padding(4.dp)) {
+            sims.forEach { s ->
+                val on = s.id == chosen; val c = if (on) cs.onSurface else cs.onSurfaceVariant
+                Row(
+                    Modifier.weight(1f).heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(if (on) cs.surfaceContainerLowest else androidx.compose.ui.graphics.Color.Transparent)
+                        .clickable(role = Role.RadioButton) { onPick(s.id) }.semantics { selected = on }.padding(horizontal = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                ) {
+                    SimIcon(s, if (on) cs.primary else c)
+                    Text(simName(l, s), Modifier.weight(1f, fill = false), fontSize = 14.sp, lineHeight = 20.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = c, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
 }

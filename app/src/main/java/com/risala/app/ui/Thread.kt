@@ -179,7 +179,7 @@ fun ThreadPage(vm: AppVm, thread: Long, address: String, jump: Long) {
                 val day = Lang.at(m.date).toLocalDate()
                 Column(Modifier.fillMaxWidth()) {
                     if (i == rows.itemCount - 1 && canReply(address)) Note(Ic.tower, l.t("Your carrier can read text messages. Don’t send passwords here.", "شركة الاتصالات تستطيع قراءة الرسائل النصية. لا ترسل فيها كلمات مرور."), Modifier.padding(bottom = 12.dp))
-                    if (older == null || Lang.at(older.date).toLocalDate() != day) DayChip(l.dayLabel(day))
+                    if (older == null || Lang.at(older.date).toLocalDate() != day) DayChip(l.dayLabel(day), l.other(day))
                     if (m.cat == Cat.SCAM.id && !m.mine) ScamCard(vm, m)
                     val end = newer == null || newer.mine != m.mine || newer.date - m.date > 5 * 60_000L
                     Bubble(m, end, if (finding) q else "", hits.getOrNull(at) == m.id, onLink = { link = m to it }, onLong = { picked = m }, onPicture = { picture = it })
@@ -215,10 +215,12 @@ fun ThreadPage(vm: AppVm, thread: Long, address: String, jump: Long) {
 }
 
 @Composable
-private fun DayChip(text: String) {
+private fun DayChip(text: String, other: String) {
+    // A tap shows the other calendar.
+    var flip by remember { mutableStateOf(false) }
     val cs = MaterialTheme.colorScheme
     Box(Modifier.fillMaxWidth().padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
-        Box(Modifier.heightIn(min = 28.dp).clip(RoundedCornerShape(14.dp)).background(cs.surfaceVariant).padding(horizontal = 14.dp, vertical = 4.dp)) { Text(text, fontSize = 12.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurfaceVariant) }
+        Box(Modifier.heightIn(min = 28.dp).clip(RoundedCornerShape(14.dp)).background(cs.surfaceVariant).clickable { flip = !flip }.padding(horizontal = 14.dp, vertical = 4.dp)) { Text(if (flip) other else text, fontSize = 12.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, color = cs.onSurfaceVariant) }
     }
 }
 
@@ -369,8 +371,8 @@ fun Composer(address: String, onSend: (String, Uri?, Int) -> Unit) {
                 Field(text, { text = it }, l.t("Message", "اكتب رسالة"), Modifier.weight(1f).padding(vertical = 12.dp), 16, max = if (space.low) 2 else 6)
                 val count = remember(text) { counter(l, text) }
                 if (count != null && pic == null) Text(count, Modifier.padding(horizontal = 6.dp), fontSize = 12.sp, lineHeight = 17.sp, color = cs.onSurfaceVariant, maxLines = 1)
-                if (sims.size > 1) Box(Modifier.padding(end = 4.dp).size(36.dp).clip(RoundedCornerShape(12.dp)).background(cs.primaryContainer).clickable { val i = sims.indexOfFirst { it.id == sub }; sub = sims[(i + 1).mod(sims.size)].id; st.prefs.set { it.copy(sub = sub) } }.semantics { contentDescription = l.t("SIM", "الشريحة") }, contentAlignment = Alignment.Center) {
-                    Text(l.num(sims.firstOrNull { it.id == sub }?.slot ?: sims.first().slot), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = cs.onPrimaryContainer)
+                if (sims.size > 1) Box(Modifier.padding(end = 4.dp).size(36.dp).clip(RoundedCornerShape(12.dp)).background(cs.primaryContainer).clickable { val i = sims.indexOfFirst { it.id == sub }; sub = sims[(i + 1).mod(sims.size)].id; st.prefs.set { it.copy(sub = sub) } }.semantics { contentDescription = l.t("SIM: ", "الشريحة: ") + simName(l, sims.firstOrNull { it.id == sub } ?: sims.first()) }, contentAlignment = Alignment.Center) {
+                    SimIcon(sims.firstOrNull { it.id == sub } ?: sims.first(), cs.onPrimaryContainer)
                 }
             }
             Box(Modifier.size(54.dp).clip(CircleShape).background(if (ready) cs.primary else cs.surfaceContainerHighest).clickable(enabled = ready, role = Role.Button) { onSend(text.trim(), pic?.let(Uri::parse), sub); text = ""; pic = null }.semantics { contentDescription = l.t("Send", "إرسال") }, contentAlignment = Alignment.Center) {

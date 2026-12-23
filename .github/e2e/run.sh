@@ -58,6 +58,7 @@ run() { # run <class> <label>
   tail -30 "$LOG"
   mkdir -p "e2e-out/$2/$NAME"
   adb pull "/sdcard/Android/data/$PKG/files/e2e/$2/$NAME/." "e2e-out/$2/$NAME/" >/dev/null 2>&1 || true
+  head -c 9000 "e2e-out/$2/$NAME/report.txt" 2>/dev/null
   if ! grep -q "^OK (1 test)" "$LOG"; then
     STATUS=1
     echo "::error title=$2 $1::$(grep -m1 -A2 'problems,' "$LOG" | tr '\n' ' ' | cut -c1-300)"

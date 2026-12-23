@@ -69,6 +69,11 @@ class CoreTest {
     @Test fun dates() {
         val l = Lang(true); val d = LocalDate.of(2026, 12, 23)
         assertEquals("١٤ رجب (٧) ١٤٤٨", l.full(d)); assertEquals("٢٣ ديسمبر (١٢) ٢٠٢٦", l.other(d))
+        val both = Lang(true, true, true)
+        assertEquals("الأربعاء ١٤ رجب (٧) · ٢٣ ديسمبر (١٢)", both.head(d)); assertEquals("الأربعاء ١٤ رجب (٧) ١٤٤٨", l.head(d))
+        val old = LocalDate.of(2026, 12, 15); val ms = old.atTime(9, 0).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        assertEquals("٦ رجب\n١٥ ديسمبر", both.ago(ms, d)); assertEquals("٦ رجب", l.ago(ms, d)); assertEquals("15 December", Lang(false, false).ago(ms, d))
+        assertEquals("اليوم ١٤ رجب (٧) · ٢٣ ديسمبر (١٢)", both.dayLabel(d, d)); assertEquals("اليوم ٢٣ ديسمبر (١٢)", Lang(true, false).dayLabel(d, d))
         assertEquals("٢٠٦ رسائل", l.messages(206)); assertEquals("١٤٧ رمزًا", l.codes(147)); assertEquals("إعلانين", l.ads(2))
         assertEquals(0, weekOffset(LocalDate.of(2026, 12, 19))); assertEquals(6, weekOffset(LocalDate.of(2026, 12, 18)))
         // Every day of ten years goes to Hijri and back.

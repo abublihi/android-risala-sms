@@ -11,7 +11,8 @@ data class Settings(
     val onboarded: Boolean = false,
     /** 0 the phone's language, 1 Arabic, 2 English */
     val language: Int = 0,
-    val hijri: Boolean = true,
+    /** 0 Hijri with Gregorian, 1 Hijri, 2 Gregorian */
+    val dates: Int = 1,
     /** 0 as the phone, 1 light, 2 dark */
     val theme: Int = 0,
     val photos: Boolean = true,
@@ -27,7 +28,7 @@ data class Settings(
     val sub: Int = -1,
 ) {
     val arabic get() = when (language) { 1 -> true; 2 -> false; else -> Locale.getDefault().language == "ar" }
-    val lang get() = Lang(arabic, hijri)
+    val lang get() = Lang(arabic, dates != 2, dates == 0)
 }
 
 /** Settings, readable at once from anywhere (a message can arrive with no screen open). */
@@ -38,7 +39,7 @@ class Prefs private constructor(ctx: Context) {
     val now get() = _s.value
 
     private fun read(): Settings { val d = Settings(); return Settings(
-        p.getBoolean("onboarded", d.onboarded), p.getInt("language", d.language), p.getBoolean("hijri", d.hijri), p.getInt("theme", d.theme),
+        p.getBoolean("onboarded", d.onboarded), p.getInt("language", d.language), p.getInt("dates", d.dates), p.getInt("theme", d.theme),
         p.getBoolean("photos", d.photos), p.getBoolean("codesAuto", d.codesAuto), p.getInt("codesHours", d.codesHours), p.getBoolean("adsAuto", d.adsAuto),
         p.getInt("adsDays", d.adsDays), p.getInt("lockScreen", d.lockScreen), p.getBoolean("appLock", d.appLock), p.getBoolean("noShots", d.noShots),
         p.getBoolean("privateOn", d.privateOn), p.getInt("sub", d.sub),
@@ -46,7 +47,7 @@ class Prefs private constructor(ctx: Context) {
 
     fun set(f: (Settings) -> Settings) {
         val n = f(_s.value)
-        p.edit().putBoolean("onboarded", n.onboarded).putInt("language", n.language).putBoolean("hijri", n.hijri).putInt("theme", n.theme)
+        p.edit().putBoolean("onboarded", n.onboarded).putInt("language", n.language).putInt("dates", n.dates).putInt("theme", n.theme)
             .putBoolean("photos", n.photos).putBoolean("codesAuto", n.codesAuto).putInt("codesHours", n.codesHours).putBoolean("adsAuto", n.adsAuto)
             .putInt("adsDays", n.adsDays).putInt("lockScreen", n.lockScreen).putBoolean("appLock", n.appLock).putBoolean("noShots", n.noShots)
             .putBoolean("privateOn", n.privateOn).putInt("sub", n.sub).apply()

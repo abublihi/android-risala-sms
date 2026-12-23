@@ -133,6 +133,7 @@ object Ic {
     val image = line("image", "M4 5h16v14H4zM8.5 10.5a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6zM4 17l5-4 3 2.5 4-4 4 3.5")
     val link = line("link", "M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1")
     val lock = line("lock", "M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3")
+    val sim = line("sim", "M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z")
     val file = line("file", "M6 3h8l4 4v14H6zM14 3v4h4")
 }
 

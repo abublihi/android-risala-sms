@@ -10,7 +10,8 @@ import java.time.temporal.ChronoField
 import java.time.temporal.ChronoUnit
 
 /** The app's language, digits and calendar. Every text and number on screen goes through it. */
-data class Lang(val arabic: Boolean, val hijri: Boolean = true) {
+/** [both]: every date is shown in the two calendars; [hijri] is then the first one. */
+data class Lang(val arabic: Boolean, val hijri: Boolean = true, val both: Boolean = false) {
     fun t(en: String, ar: String) = if (arabic) ar else en
 
     fun num(n: Any): String = if (!arabic) n.toString() else buildString { for (c in n.toString()) append(if (c in '0'..'9') '٠' + (c - '0') else c) }
@@ -41,6 +42,11 @@ data class Lang(val arabic: Boolean, val hijri: Boolean = true) {
     fun hijriFull(d: LocalDate): String { val h = Hijri.of(d); return "${num(h.day)} ${hMonth(h.month)} (${num(h.month)}) ${num(h.year)}" }
     fun gregFull(d: LocalDate) = "${num(d.dayOfMonth)} ${gMonth(d.monthValue)} (${num(d.monthValue)}) ${num(d.year)}"
     fun full(d: LocalDate) = if (hijri) hijriFull(d) else gregFull(d)
+    /** Day and month with its number, in both calendars if the user chose so. */
+    fun day(d: LocalDate): String = if (both) dayOne(d, true) + " · " + dayOne(d, false) else dayOne(d, hijri)
+    private fun dayOne(d: LocalDate, h: Boolean) = if (h) Hijri.of(d).let { "${num(it.day)} ${hMonth(it.month)} (${num(it.month)})" } else "${num(d.dayOfMonth)} ${gMonth(d.monthValue)} (${num(d.monthValue)})"
+    /** Under the title of the first tab. */
+    fun head(d: LocalDate) = dow(d) + " " + if (both) day(d) else full(d)
     fun other(d: LocalDate) = if (hijri) gregFull(d) else hijriFull(d)
     fun short(d: LocalDate, year: Boolean = false): String =
         if (hijri) Hijri.of(d).let { "${num(it.day)} ${hMonth(it.month)}" + if (year) " ${num(it.year)}" else "" }
@@ -49,6 +55,9 @@ data class Lang(val arabic: Boolean, val hijri: Boolean = true) {
         if (hijri) Hijri.of(d).let { "${hMonth(it.month)} (${num(it.month)}) ${num(it.year)}" } else "${gMonth(d.monthValue)} (${num(d.monthValue)}) ${num(d.year)}"
     fun monthKey(d: LocalDate): Int = if (hijri) Hijri.of(d).let { it.year * 12 + it.month } else d.year * 12 + d.monthValue
 
+    /** For lists: the date, or the two dates one above the other. */
+    fun listDate(d: LocalDate, year: Boolean = false) = if (both) copy(hijri = true).short(d, year) + "\n" + copy(hijri = false).short(d, year) else short(d, year)
+
     /** For lists: the time today, «أمس», the weekday this week, then the date. */
     fun ago(ms: Long, today: LocalDate = LocalDate.now()): String {
         val d = at(ms).toLocalDate()
@@ -56,13 +65,13 @@ data class Lang(val arabic: Boolean, val hijri: Boolean = true) {
             0L -> time(ms)
             1L -> t("Yesterday", "أمس")
             in 2L..6L -> dow(d)
-            else -> short(d, year = if (hijri) Hijri.of(d).year != Hijri.of(today).year else d.year != today.year)
+            else -> listDate(d, year = if (hijri) Hijri.of(d).year != Hijri.of(today).year else d.year != today.year)
         }
     }
     /** The label between days in a conversation. */
     fun dayLabel(d: LocalDate, today: LocalDate = LocalDate.now()): String {
-        val date = if (hijri) Hijri.of(d).let { "${num(it.day)} ${hMonth(it.month)} (${num(it.month)})" + if (it.year != Hijri.of(today).year) " ${num(it.year)}" else "" }
-        else "${num(d.dayOfMonth)} ${gMonth(d.monthValue)} (${num(d.monthValue)})" + if (d.year != today.year) " ${num(d.year)}" else ""
+        val old = if (hijri) Hijri.of(d).year != Hijri.of(today).year else d.year != today.year
+        val date = if (!old) day(d) else if (both) hijriFull(d) + " · " + gregFull(d) else full(d)
         return when (ChronoUnit.DAYS.between(d, today)) { 0L -> t("Today, ", "اليوم ") + date; 1L -> t("Yesterday, ", "أمس ") + date; else -> dow(d) + t(", ", " ") + date }
     }
 

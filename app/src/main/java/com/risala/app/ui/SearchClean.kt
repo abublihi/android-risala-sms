@@ -242,7 +242,7 @@ fun CleanListPage(vm: AppVm, kind: CleanKind) {
                             Text(nameOf(m.address), fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(m.body.replace('\n', ' '), fontSize = 13.5.sp, lineHeight = 20.sp, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Text(l.short(d), fontSize = 12.5.sp, lineHeight = 18.sp, color = cs.onSurfaceVariant, maxLines = 1)
+                        Text(l.listDate(d), fontSize = 12.5.sp, lineHeight = 18.sp, color = cs.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 2)
                     }
                 }
             }

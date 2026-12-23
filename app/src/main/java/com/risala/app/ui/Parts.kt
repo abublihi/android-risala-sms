@@ -171,15 +171,23 @@ fun PersonRow(
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(title, Modifier.weight(1f), fontSize = 16.5.sp, lineHeight = 23.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.SemiBold, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (time != null) Text(time, fontSize = 12.5.sp, lineHeight = 18.sp, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal, color = if (bold) cs.primary else cs.onSurfaceVariant, maxLines = 1)
+                    if (time != null && '\n' !in time) Text(time, fontSize = 12.5.sp, lineHeight = 18.sp, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal, color = if (bold) cs.primary else cs.onSurfaceVariant, maxLines = 1)
                 }
                 Row(Modifier.heightIn(min = 22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(text, Modifier.weight(1f), fontSize = 14.sp, lineHeight = 21.sp, fontWeight = if (bold) FontWeight.Medium else FontWeight.Normal, color = if (bold) cs.onSurface else cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     end?.invoke()
                 }
             }
+            if (time != null && '\n' in time) TwoDates(time, bold)
         }
     }
+}
+
+/** The Hijri date above the Gregorian one, at the end of a row. */
+@Composable
+fun TwoDates(s: String, bold: Boolean) {
+    val cs = MaterialTheme.colorScheme
+    Text(s, fontSize = 12.5.sp, lineHeight = 18.sp, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal, color = if (bold) cs.primary else cs.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 2)
 }
 
 /** Marks the searched words. */
