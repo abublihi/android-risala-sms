@@ -20,7 +20,9 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Smaller and noticeably faster to open and scroll.
+            isMinifyEnabled = true; isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
             // Signed with the standard debug key so the APK installs directly on a phone.
             signingConfig = signingConfigs.getByName("debug")
         }

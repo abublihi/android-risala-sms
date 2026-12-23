@@ -105,6 +105,7 @@ class More {
         }
 
         // ---- a message for later: seen, cancelled, sent once at its time
+        nm.cancelAll(); Thread.sleep(6000) // the notification that came down over the title goes
         h.step("12-waiting") { runBlocking { Sender.schedule(st, Sched(address = fahad, body = "تهنئة العيد", at = System.currentTimeMillis() + 86_400_000L, sub = -1)) }; h.until("the waiting message") { h.shows("تهنئة العيد") } }
         h.step("13-waiting-open") { h.text("تهنئة العيد", true); h.until("its sheet") { h.shows("إلغاء الرسالة") } }
         h.step("14-cancelled") { h.text("إلغاء الرسالة"); h.until("gone") { runBlocking { st.dao.nextScheduled() } == null }; h.ok("a waiting message can be cancelled", count("body = 'تهنئة العيد'") == 0) }

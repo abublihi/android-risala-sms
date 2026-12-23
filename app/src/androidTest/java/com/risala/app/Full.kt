@@ -30,11 +30,13 @@ class Full {
         }
         suspend fun <T : Any> page(s: PagingSource<Int, T>, at: Int? = null) = (s.load(PagingSource.LoadParams.Refresh(at, 80, false)) as PagingSource.LoadResult.Page).data.size
 
-        Seed.people(ctx); Seed.messages(ctx, extra = 90_000)
-        // One conversation with 10,000 messages.
+        // Android 10's own message store takes far too long to fill with that many.
+        val big = android.os.Build.VERSION.SDK_INT >= 30; val chat = if (big) 10_000 else 3_000
+        Seed.people(ctx); Seed.messages(ctx, extra = if (big) 90_000 else 12_000)
+        // One very long conversation.
         val mum = "+966500000045"; val now = System.currentTimeMillis()
-        (0 until 10_000).chunked(400).forEach { part -> ctx.contentResolver.bulkInsert(Telephony.Sms.CONTENT_URI, part.map { i -> ContentValues().apply {
-            put(Telephony.Sms.ADDRESS, mum); put(Telephony.Sms.BODY, if (i == 9_000) "كلمة نادرة: زعفران" else "رسالة $i في محادثة طويلة"); put(Telephony.Sms.DATE, now - 5 * 86_400_000L - i * 600_000L); put(Telephony.Sms.READ, 1); put(Telephony.Sms.SEEN, 1)
+        (0 until chat).chunked(400).forEach { part -> ctx.contentResolver.bulkInsert(Telephony.Sms.CONTENT_URI, part.map { i -> ContentValues().apply {
+            put(Telephony.Sms.ADDRESS, mum); put(Telephony.Sms.BODY, if (i == chat - 1000) "كلمة نادرة: زعفران" else "رسالة $i في محادثة طويلة"); put(Telephony.Sms.DATE, now - 5 * 86_400_000L - i * 600_000L); put(Telephony.Sms.READ, 1); put(Telephony.Sms.SEEN, 1)
             put(Telephony.Sms.TYPE, if (i % 2 == 0) Telephony.Sms.MESSAGE_TYPE_SENT else Telephony.Sms.MESSAGE_TYPE_INBOX)
         } }.toTypedArray()) }
         st.prefs.indexed = false; st.prefs.set { it.copy(onboarded = true, language = 1, theme = 1) }
@@ -49,7 +51,7 @@ class Full {
         time("search, by name: first page", 300) { page(st.search(Find("السباك"))) }
         time("search, a kind and a month: first page", 300) { page(st.search(Find("", flag = com.risala.app.core.Flag.AMOUNT, from = now - 30 * Store.DAY))) }
         time("the chats list: first page", 100) { page(st.dao.convs(0)) }
-        time("a chat of 10,000 messages: first page", 100) { page(st.dao.thread(t)) }
+        time("a chat of $chat messages: first page", 100) { page(st.dao.thread(t)) }
         time("the same chat, jump to an old message", 200) { val id = st.dao.findIn(t, Norm.query("زعفران")!!).first(); val m = st.dao.get(id)!!; page(st.dao.thread(t), st.dao.positionOf(t, m.date, m.id)) }
         time("old codes: count", 200) { st.cleanCount(CleanKind.CODES).first() }
         time("old codes: first page", 200) { page(st.cleanList(CleanKind.CODES, st.cleanBefore(CleanKind.CODES))) }
