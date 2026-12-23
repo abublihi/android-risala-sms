@@ -52,6 +52,5 @@ class MainActivity : FragmentActivity() {
             }
             Intent.ACTION_SEND -> if (i.type == "text/plain") { vm.stack.clear(); vm.open(Page(Page.Kind.NEW, b = i.getStringExtra(Intent.EXTRA_TEXT).orEmpty())) }
         }
-        i?.action = null
     }
 }

@@ -53,7 +53,7 @@ prepare() { # a clean app that is the phone's messages app
 run() { # run <class> <label>
   local NAME LOG; NAME=$(echo "$1" | tr '[:upper:]' '[:lower:]'); LOG="e2e-out/$2-$NAME.log"
   echo "::group::$2 $1"
-  prepare
+  prepare; adb logcat -b crash -c
   timeout 1500 adb shell am instrument -w -r -e class "$PKG.$1" -e label "$2" "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > "$LOG" 2>&1
   tail -30 "$LOG"
   mkdir -p "e2e-out/$2/$NAME"
@@ -61,6 +61,7 @@ run() { # run <class> <label>
   head -c 9000 "e2e-out/$2/$NAME/report.txt" 2>/dev/null
   if ! grep -q "^OK (1 test)" "$LOG"; then
     STATUS=1
+    grep -E "^INSTRUMENTATION_RESULT: (shortMsg|longMsg)" "$LOG"; adb logcat -d -b crash | grep -E "FATAL|Caused|Exception|com.risala" | tail -25
     echo "::error title=$2 $1::$(grep -m1 -A2 'problems,' "$LOG" | tr '\n' ' ' | cut -c1-300)"
     if [ ! -f "e2e-out/$2/$NAME/report.txt" ]; then
       { echo "no report: the test crashed or timed out"; grep -m1 -A25 "stack=" "$LOG"; echo; adb logcat -d -b crash | tail -60; } > "e2e-out/$2/$NAME/report.txt"
