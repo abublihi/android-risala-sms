@@ -139,9 +139,11 @@ private fun Root(vm: AppVm) {
         val split = fold != null && (fold.isSeparating || fold.state == FoldingFeature.State.HALF_OPENED)
         val foldX = if (split && fold!!.orientation == FoldingFeature.Orientation.VERTICAL) fold.bounds.left to fold.bounds.right else null
         val foldY = if (split && fold!!.orientation == FoldingFeature.Orientation.HORIZONTAL) fold.bounds.top to fold.bounds.bottom else null
-        val wide = maxWidth >= 600.dp || (foldX != null && maxWidth >= 480.dp)
+        // Standing like a laptop, an open chat takes the whole width: messages above the fold, writing below it.
+        val laptopChat = foldY != null && vm.stack.lastOrNull()?.kind.let { it == Page.Kind.THREAD || it == Page.Kind.PRIVATE_THREAD }
+        val wide = !laptopChat && (maxWidth >= 600.dp || (foldX != null && maxWidth >= 480.dp))
         val space = Space(wide, maxHeight < 480.dp, foldX, foldY)
-        val holder = rememberSaveableStateHolder()
+        val holder = rememberSaveableStateHolder(); val full = maxWidth; val fullPx = constraints.maxWidth
         CompositionLocalProvider(LocalSpace provides space) {
             if (!wide) {
                 val top = vm.stack.lastOrNull()
@@ -161,7 +163,7 @@ private fun Root(vm: AppVm) {
                 val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
                 Rail(vm)
                 // The list ends exactly at the fold, whichever side it is on.
-                val listWidth: Dp = if (foldX != null) with(density) { (if (rtl) constraints.maxWidth - foldX.second else foldX.first).toDp() - RAIL } else (maxWidth * 0.4f).coerceIn(272.dp, 420.dp)
+                val listWidth: Dp = if (foldX != null) with(density) { (if (rtl) fullPx - foldX.second else foldX.first).toDp() - RAIL } else (full * 0.4f).coerceIn(272.dp, 420.dp)
                 val gap: Dp = if (foldX != null) with(density) { (foldX.second - foldX.first).toDp() } else 0.dp
                 val list = vm.stack.lastOrNull { it.kind.list }
                 val side = vm.stack.lastOrNull()?.takeIf { !it.kind.list } ?: vm.stack.lastOrNull { !it.kind.list }?.takeIf { p -> vm.stack.indexOf(p) > vm.stack.indexOfLast { it.kind.list } }
