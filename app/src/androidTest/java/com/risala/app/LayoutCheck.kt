@@ -23,6 +23,7 @@ import kotlin.math.min
  * - `text-dropped`: lines that did not fit were dropped with no «…».
  * - `word-split`: a line break inside a word (the sky card that showed «يغيب في» one letter per line).
  * - `overlap`: two texts drawn over each other.
+ * - `unreadable`: letters almost the colour of what is behind them.
  *
  * `shortened` (cut with «…») is listed in the report but does not fail: some labels shorten on purpose.
  */
@@ -75,8 +76,25 @@ object LayoutCheck {
                 } ?: continue
             }
             issues += overlaps(placedTexts)
+            // Black on black: the letters can hardly be told from what is behind them.
+            val floor = screenH - 120f * ctx.resources.displayMetrics.density // the tab pill fades the text under it
+            if (shot != null && fullScreen) for ((text, rect, _) in placedTexts) if (rect.bottom < floor || screenW / ctx.resources.displayMetrics.density >= 600) {
+                val c = contrast(shot, rect); if (c < 2f) issues += Issue("unreadable", text, rect, "contrast ${"%.1f".format(c)}")
+            }
         }
         return issues
+    }
+
+    /** How far the letters stand out: the contrast between the box's most common colour and the colour furthest from it. */
+    private fun contrast(bmp: android.graphics.Bitmap, rect: RectF): Float {
+        val l = rect.left.toInt().coerceIn(0, bmp.width - 1); val r = (rect.right.toInt() - 1).coerceIn(0, bmp.width - 1)
+        val t = rect.top.toInt().coerceIn(0, bmp.height - 1); val b = (rect.bottom.toInt() - 1).coerceIn(0, bmp.height - 1)
+        if (r - l < 4 || b - t < 8) return 21f
+        val counts = HashMap<Int, Int>()
+        for (y in t..b step 2) for (x in l..r) { val p = bmp.getPixel(x, y); counts[p] = (counts[p] ?: 0) + 1 }
+        fun lum(p: Int): Float { fun c(v: Int) = (v / 255f).let { if (it <= 0.03928f) it / 12.92f else Math.pow(((it + 0.055) / 1.055), 2.4).toFloat() }; return 0.2126f * c((p shr 16) and 255) + 0.7152f * c((p shr 8) and 255) + 0.0722f * c(p and 255) }
+        val bg = lum(counts.maxByOrNull { it.value }!!.key)
+        return counts.keys.maxOf { val o = lum(it); (max(bg, o) + 0.05f) / (min(bg, o) + 0.05f) }
     }
 
     /**
@@ -203,7 +221,9 @@ object LayoutCheck {
     private fun splitWords(text: String, lineEnds: List<Int>, rect: RectF): List<Issue> {
         // «Murabba'aniya» is one word: an apostrophe does not end it.
         fun inWord(c: Char) = c.isLetterOrDigit() || c == '\'' || c == '’'
-        val e = lineEnds.firstOrNull { it in 1 until text.length && inWord(text[it - 1]) && inWord(text[it]) }
+        // A web address has no spaces, so it may break anywhere.
+        fun inLink(i: Int) = text.substring(0, i).takeLastWhile { !it.isWhitespace() }.let { "://" in it || "." in it } || "://" in text.substring(i).takeWhile { !it.isWhitespace() }
+        val e = lineEnds.firstOrNull { it in 1 until text.length && inWord(text[it - 1]) && inWord(text[it]) && !inLink(it) }
             ?: return emptyList()
         return listOf(Issue("word-split", text, rect, "line breaks inside «${text.substring(max(0, e - 6), min(text.length, e + 6))}»"))
     }

@@ -64,7 +64,7 @@ class Flows {
         h.ok("only the first pages are in memory", old > 5000 && runBlocking { true }, "$old old codes")
         h.step("08-take-one-out") { h.text("Gov") }
         h.step("09-delete") { h.text("حذف ", true); h.shot("09-ask"); h.text("حذف"); h.until("done", 60_000) { h.shows("حُذف") && h.shows("أبقينا") } }
-        h.until("the store") { count(h) == before - (old - 1) }
+        runCatching { h.until("the store") { count(h) == before - (old - 1) } }
         h.ok("the phone's store lost exactly the chosen messages", count(h) == before - (old - 1), "$before to ${count(h)}")
         h.vm { it.endCleaning(); it.stack.clear() }
 

@@ -65,7 +65,8 @@ fun TopBar(title: String, sub: String? = null, onBack: (() -> Unit)? = null, com
         if (onBack != null) BackButton(onBack)
         Column(Modifier.weight(1f)) {
             FitText(title, Modifier.semantics { heading() }, fontSize = if (compact) 24.sp else 30.sp, minSize = 18.sp, fontWeight = FontWeight.Bold, color = cs.primary, fontFamily = Amiri)
-            if (sub != null && !compact) Text(sub, fontSize = 13.sp, lineHeight = 18.sp, color = cs.onSurfaceVariant)
+            // Two dates that do not fit beside each other go one under the other.
+            if (sub != null && !compact) FitText(sub, fontSize = 13.sp, minSize = 11.5.sp, color = cs.onSurfaceVariant, then = listOf(FitStep(sub.replace(" · ", "\n"), 2, 10.sp), FitStep(sub, 3, 9.sp)))
         }
         actions()
     }
@@ -133,6 +134,13 @@ fun Avatar(address: String, size: Dp = 52.dp) {
 }
 
 /** A name for an address: the contact's, or the address itself, kept left to right. */
+/** «أبو سعد» for «أبو سعد السباك», «نورة» for «نورة العتيبي»: a first word that means nothing alone keeps the next one. */
+fun shortName(n: String): String {
+    val w = n.trim().split(' ').filter { it.isNotEmpty() }
+    return if (w.size > 1 && Norm.text(w[0]) in PREFIX) w[0] + " " + w[1] else w.firstOrNull() ?: n
+}
+private val PREFIX = listOf("أبو", "أبا", "أم", "عبد", "بن", "ابن", "بنت", "آل", "abu", "um", "umm", "abd", "al", "bin", "ibn", "dr", "dr.", "د", "د.", "م", "م.", "mr", "mrs").map { Norm.text(it) }.toSet()
+
 @Composable
 fun nameOf(address: String): String {
     val people by LocalStore.current.contacts.all.collectAsState()
@@ -163,7 +171,7 @@ fun PersonRow(
     end: (@Composable () -> Unit)? = null, onLong: (() -> Unit)? = null, onClick: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxWidth().then(if (chosen) Modifier.padding(horizontal = 6.dp).clip(RoundedCornerShape(20.dp)).background(cs.primaryContainer) else Modifier)) {
+    Box(Modifier.fillMaxWidth().then(if (chosen) Modifier.padding(horizontal = 6.dp).clip(RoundedCornerShape(20.dp)).background(cs.surfaceVariant) else Modifier)) {
         val px = if (chosen) 10.dp else 16.dp
         if (!first && !chosen) Box(Modifier.align(Alignment.TopStart).padding(start = px + size + 14.dp, end = px).fillMaxWidth().height(1.dp).background(cs.outlineVariant))
         Row(Modifier.fillMaxWidth().combinedClickable(onLongClick = onLong, onClick = onClick).padding(horizontal = px, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -224,7 +232,7 @@ fun BigButton(text: String, modifier: Modifier = Modifier, bg: Color = MaterialT
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
         if (icon != null) Icon(icon, null, Modifier.size(21.dp), tint = fg)
-        FitText(text, fontSize = 16.sp, minSize = 11.sp, fontWeight = FontWeight.Bold, color = fg)
+        FitText(text, fontSize = 16.sp, minSize = 11.sp, fontWeight = FontWeight.Bold, color = fg, textAlign = androidx.compose.ui.text.style.TextAlign.Center, then = listOf(FitStep(text, 2, 9.sp)))
     }
 }
 

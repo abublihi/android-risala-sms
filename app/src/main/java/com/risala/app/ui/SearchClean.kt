@@ -112,14 +112,14 @@ fun SearchPage(vm: AppVm, start: String) {
             val recent by remember { st.dao.recent(5) }.collectAsState(emptyList())
             if (recent.isNotEmpty()) Column {
                 SectionLabel(l.t("From a person", "من شخص"))
-                Row(Modifier.fillMaxWidth()) { recent.forEach { c -> Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { who = c.address }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) { Avatar(c.address, 52.dp); Text(nameOf(c.address).substringBefore(' '), Modifier.padding(top = 6.dp, start = 2.dp, end = 2.dp), fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) } } }
+                Row(Modifier.fillMaxWidth()) { recent.forEach { c -> Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { who = c.address }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) { Avatar(c.address, 52.dp); Text(shortName(nameOf(c.address)), Modifier.padding(top = 6.dp, start = 2.dp, end = 2.dp), fontSize = 13.sp, lineHeight = 19.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis) } } }
             }
             Column {
                 SectionLabel(l.t("Kind of content", "نوع المحتوى"))
                 val kinds = listOf(Flag.IMAGE to Ic.image, Flag.LINK to Ic.link, Flag.APPOINTMENT to Ic.cal, Flag.AMOUNT to Ic.bank, Flag.PHONE to Ic.phone, 0 to Ic.star)
                 kinds.chunked(2).forEach { two -> Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { two.forEach { (f, i) ->
                     Row(Modifier.weight(1f).heightIn(min = 54.dp).clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainerLowest).border(1.dp, cs.outlineVariant, RoundedCornerShape(18.dp)).clickable(role = Role.Button) { if (f == 0) star = true else flag = f }.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Icon(i, null, Modifier.size(22.dp), tint = cs.primary); Text(if (f == 0) l.t("Starred", "المميزة") else flagName(l, f), fontSize = 15.sp, lineHeight = 21.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+                        Icon(i, null, Modifier.size(22.dp), tint = cs.primary); FitText(if (f == 0) l.t("Starred", "المميزة") else flagName(l, f), fontSize = 15.sp, minSize = 9.sp, fontWeight = FontWeight.SemiBold)
                     }
                 } } }
             }
@@ -224,8 +224,13 @@ fun CleanListPage(vm: AppVm, kind: CleanKind) {
         TopBar(title, null, { vm.endCleaning(); vm.back() }, compact = space.low)
         Row(Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp).fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(cs.surfaceVariant).clickable(role = Role.Checkbox) { val on = chosen == total; c.all = !on; c.except.clear() }.heightIn(min = if (space.low) 46.dp else 58.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Check(if (chosen == 0) 0 else if (chosen == total) 2 else 1)
-            Text(l.t("Select all", "تحديد الكل"), Modifier.weight(1f), fontSize = 16.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold)
-            Text(l.t("${name(chosen)} chosen", "المحدد: ${name(chosen)}"), fontSize = 14.sp, lineHeight = 20.sp, color = cs.onSurfaceVariant)
+            val big = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f
+            @Composable fun count() = Text(l.t("${name(chosen)} chosen", "المحدد: ${name(chosen)}"), fontSize = 14.sp, lineHeight = 20.sp, color = cs.onSurfaceVariant)
+            Column(Modifier.weight(1f)) {
+                Text(l.t("Select all", "تحديد الكل"), fontSize = 16.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold)
+                if (big) count() // large text: under it, not squeezed beside it
+            }
+            if (!big) count()
         }
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), rememberLazyListState(), contentPadding = PaddingValues(bottom = 8.dp)) {
             empty(rows, Ic.check, { l.t("Nothing to clean here", "لا شيء للتنظيف هنا") }, { null })

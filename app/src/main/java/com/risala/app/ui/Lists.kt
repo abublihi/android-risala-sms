@@ -65,7 +65,7 @@ import java.time.LocalDate
 
 /** A tab: header, search and filters stay in place; on very low screens they scroll away with the list. */
 @Composable
-fun TabFrame(vm: AppVm, title: String, sub: String?, hint: String, scope: String, filters: (@Composable () -> Unit)? = null, state: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(), body: LazyListScope.() -> Unit) {
+fun TabFrame(vm: AppVm, title: String, sub: String?, hint: String, scope: String, filters: (@Composable () -> Unit)? = null, state: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(), top: Any? = null, body: LazyListScope.() -> Unit) {
     val l = LocalLang.current; val space = LocalSpace.current
     val head: @Composable () -> Unit = {
         Column {
@@ -77,6 +77,12 @@ fun TabFrame(vm: AppVm, title: String, sub: String?, hint: String, scope: String
             Progress(vm)
             if (filters != null) { filters(); Spacer(Modifier.height(6.dp)) }
         }
+    }
+    // A list at its top stays there when something new comes above.
+    var last by remember { mutableStateOf(top) }
+    LaunchedEffect(top) {
+        if (top != last && (last == null || state.firstVisibleItemIndex <= 2) && !state.isScrollInProgress) state.scrollToItem(0)
+        last = top
     }
     Column(Modifier.fillMaxSize()) {
         if (!space.low) head()
@@ -110,6 +116,7 @@ fun ChatsTab(vm: AppVm) {
     val open = vm.stack.lastOrNull()?.takeIf { it.kind == Page.Kind.THREAD }?.id
     TabFrame(
         vm, l.t("Chats", "المحادثات"), l.head(LocalDate.now()), l.t("Search a name, word or number", "ابحث عن اسم أو كلمة أو رقم"), "",
+        top = if (rows.itemCount > 0) rows.peek(0)?.let { it.threadId to it.date } else null,
         filters = { Pills(listOf(l.t("All", "الكل"), l.t("Unread", "غير المقروءة") + if (unread > 0) " " + l.num(unread) else "", l.t("Unknown", "غير المحفوظين") + if (unknown > 0) " " + l.num(unknown) else ""), f) { vm.chatFilter.value = it } },
     ) {
         empty(rows, Ic.chat, { if (f == 0) l.t("No chats yet", "لا محادثات بعد") else l.t("Nothing here", "لا شيء هنا") }, { if (f == 0) l.t("Messages from people will show here.", "تظهر هنا رسائل الأشخاص.") else null })
@@ -153,7 +160,7 @@ fun ServicesTab(vm: AppVm) {
     val l = LocalLang.current; val t = tones(); val cs = MaterialTheme.colorScheme; val space = LocalSpace.current
     val rows = vm.services.collectAsLazyPagingItems(); val today = LocalDate.now()
     var menu by remember { mutableStateOf<Conv?>(null) }
-    TabFrame(vm, l.t("Services", "الخدمات"), l.t("Banks, bills and deliveries", "البنوك والفواتير والتوصيل"), l.t("Search a sender, amount or date", "ابحث عن جهة أو مبلغ أو موعد"), Cat.SERVICE.name) {
+    TabFrame(vm, l.t("Services", "الخدمات"), l.t("Banks, bills and deliveries", "البنوك والفواتير والتوصيل"), l.t("Search a sender, amount or date", "ابحث عن جهة أو مبلغ أو موعد"), Cat.SERVICE.name, top = if (rows.itemCount > 0) rows.peek(0)?.let { it.threadId to it.date } else null) {
         empty(rows, Ic.services, { l.t("No service messages", "لا رسائل خدمات") }, { null })
         items(rows.itemCount, rows.itemKey { it.threadId }) { i ->
             val c = rows[i] ?: return@items
@@ -211,7 +218,7 @@ fun CodesTab(vm: AppVm) {
     val scope = rememberCoroutineScope()
     LaunchedEffect(rows.itemCount) { st.markCatRead(Cat.CODE) }
     val hours = if (s.codesHours == 1) l.t("an hour", "ساعة") else if (s.codesHours == 168) l.t("a week", "أسبوع") else l.t("${s.codesHours} hours", "${l.num(s.codesHours)} ساعة")
-    TabFrame(vm, l.t("Codes", "الرموز"), if (s.codesAuto) l.t("Deleted by themselves after $hours", "تُحذف وحدها بعد $hours") else l.t("Kept until you delete them", "تبقى حتى تحذفها"), l.t("Search who sent a code", "ابحث عن جهة أرسلت رمزًا"), Cat.CODE.name) {
+    TabFrame(vm, l.t("Codes", "الرموز"), if (s.codesAuto) l.t("Deleted by themselves after $hours", "تُحذف وحدها بعد $hours") else l.t("Kept until you delete them", "تبقى حتى تحذفها"), l.t("Search who sent a code", "ابحث عن جهة أرسلت رمزًا"), Cat.CODE.name, top = if (rows.itemCount > 0) rows.peek(0)?.id else null) {
         val head = rows.itemCount > 0 && (rows.peek(0)?.let { System.currentTimeMillis() - it.date < 15 * 60_000L } == true)
         empty(rows, Ic.key, { l.t("No codes now", "لا رموز الآن") }, { l.t("A new code shows here, large and ready to copy.", "يظهر هنا الرمز الجديد كبيرًا وجاهزًا للنسخ.") })
         if (head) item(key = "new") {
@@ -261,7 +268,7 @@ fun AdsTab(vm: AppVm) {
     val old by remember { st.cleanCount(CleanKind.ADS) }.collectAsState(0)
     var block by remember { mutableStateOf<Msg?>(null) }; var menu by remember { mutableStateOf<Msg?>(null) }
     LaunchedEffect(rows.itemCount) { st.markCatRead(Cat.AD) }
-    TabFrame(vm, l.t("Ads", "الإعلانات"), if (s.adsAuto) l.t("Silent, deleted after ${s.adsDays} days", "بلا تنبيه، وتُحذف وحدها بعد " + l.count(s.adsDays, "يوم", "يومين", "أيام", "يومًا")) else l.t("Silent", "بلا تنبيه"), l.t("Search a shop or an offer", "ابحث عن متجر أو عرض"), Cat.AD.name) {
+    TabFrame(vm, l.t("Ads", "الإعلانات"), if (s.adsAuto) l.t("Silent, deleted after ${s.adsDays} days", "بلا تنبيه، وتُحذف وحدها بعد " + l.count(s.adsDays, "يوم", "يومين", "أيام", "يومًا")) else l.t("Silent", "بلا تنبيه"), l.t("Search a shop or an offer", "ابحث عن متجر أو عرض"), Cat.AD.name, top = if (rows.itemCount > 0) rows.peek(0)?.id else null) {
         empty(rows, Ic.horn, { l.t("No ads", "لا إعلانات") }, { l.t("Offers come here without a sound.", "تصل العروض إلى هنا بلا تنبيه.") })
         items(rows.itemCount, rows.itemKey { it.id }) { i ->
             val m = rows[i] ?: return@items

@@ -98,11 +98,12 @@ fun RisalaApp(vm: AppVm) {
     RisalaTheme(vm.store, s) {
         val cs = MaterialTheme.colorScheme
         Box(Modifier.fillMaxSize().background(cs.background)) {
-            when {
+            // Text with no colour of its own must follow the theme (without this it is black, also in dark mode).
+            CompositionLocalProvider(LocalContentColor provides cs.onBackground) { when {
                 !s.onboarded -> Onboarding(vm)
                 s.appLock && !vm.appOpen -> LockedApp(vm)
                 else -> Root(vm)
-            }
+            } }
             Toast(vm)
         }
     }
@@ -223,10 +224,12 @@ private fun AddButton(size: Dp, onClick: () -> Unit) {
 
 /** The floating bar of the calendar app: the chosen tab shows its name in a mint capsule. */
 @Composable
-private fun PillNav(current: Tab, items: List<Tab>, modifier: Modifier, onPick: (Tab) -> Unit) {
+private fun PillNav(current: Tab, items: List<Tab>, modifier: Modifier, onPick: (Tab) -> Unit) = BoxWithConstraints(modifier) {
     val cs = MaterialTheme.colorScheme
+    // The other icons keep their size and their touch room; the name takes what is left, and goes when that is too little.
+    val room = maxWidth - 16.dp - 40.dp * (items.size - 1)
     Row(
-        modifier.height(64.dp).shadow(10.dp, RoundedCornerShape(32.dp), ambientColor = Color(0x2917201C), spotColor = Color(0x2917201C)).clip(RoundedCornerShape(32.dp))
+        Modifier.fillMaxWidth().height(64.dp).shadow(10.dp, RoundedCornerShape(32.dp), ambientColor = Color(0x2917201C), spotColor = Color(0x2917201C)).clip(RoundedCornerShape(32.dp))
             .background(if (tones().dark) cs.surfaceVariant else cs.surfaceContainerLowest).border(1.dp, cs.outlineVariant, RoundedCornerShape(32.dp)).padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -235,13 +238,13 @@ private fun PillNav(current: Tab, items: List<Tab>, modifier: Modifier, onPick: 
             val tint by animateColorAsState(if (sel) cs.onPrimaryContainer else cs.onSurfaceVariant, tween(250), label = "tint")
             val bg by animateColorAsState(if (sel) cs.primaryContainer else cs.primaryContainer.copy(alpha = 0f), tween(250), label = "bg")
             Row(
-                Modifier.then(if (sel) Modifier.widthIn(max = 170.dp) else Modifier.weight(1f)).height(48.dp).clip(RoundedCornerShape(24.dp)).background(bg).clickable { onPick(t) }
-                    .semantics(mergeDescendants = true) { contentDescription = name; role = Role.Tab; selected = sel }.padding(horizontal = if (sel) (if (items.size > 4) 11.dp else 15.dp) else 0.dp),
+                Modifier.then(if (sel) Modifier.widthIn(max = room.coerceIn(44.dp, 170.dp)) else Modifier.weight(1f)).height(48.dp).clip(RoundedCornerShape(24.dp)).background(bg).clickable { onPick(t) }
+                    .semantics(mergeDescendants = true) { contentDescription = name; role = Role.Tab; selected = sel }.padding(horizontal = if (sel) (if (items.size > 4 || room < 120.dp) 10.dp else 15.dp) else 0.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
                 CompositionLocalProvider(LocalContentColor provides tint) {
                     TabIcon(t)
-                    if (sel) FitText(name, fontSize = 14.sp, minSize = 9.sp, fontWeight = FontWeight.SemiBold, color = tint)
+                    if (sel && room > 96.dp) FitText(name, fontSize = 14.sp, minSize = 9.sp, fontWeight = FontWeight.SemiBold, color = tint)
                 }
             }
         }
