@@ -100,9 +100,9 @@ class Store private constructor(val ctx: Context) {
     }
 
     private suspend fun syncSms(first: Boolean) {
-        val have = dao.provIds(false).toHashSet()
-        val gone = HashSet(have)
-        val touched = LinkedHashSet<Long>()
+        val have = dao.known(false).associateBy { it.provId }
+        val gone = HashSet(have.keys)
+        val seen = ArrayList<Long>()
         // Who the user has written to, known before anything is sorted.
         val out = HashSet<String>()
         ctx.contentResolver.query(Telephony.Sms.Sent.CONTENT_URI, arrayOf(Telephony.Sms.ADDRESS), null, null, null)?.use { c -> while (c.moveToNext()) c.getString(0)?.let { out += Norm.phoneKey(it) } }
@@ -117,10 +117,11 @@ class Store private constructor(val ctx: Context) {
             val batch = ArrayList<Msg>(BATCH)
             suspend fun flush() {
                 if (batch.isEmpty()) return
-                db.withTransaction { dao.insert(batch) }
-                val ts = batch.map { it.threadId }.distinct()
-                touched += ts
-                rebuild(ts)
+                // The phone gives the number of a deleted message to a new one: the old one leaves the index first.
+                val reused = batch.map { it.provId }.filter { it in have }
+                val old = if (reused.isEmpty()) emptyList() else dao.threadsOfProv(false, reused)
+                db.withTransaction { if (reused.isNotEmpty()) dao.deleteProv(false, reused); dao.insert(batch) }
+                rebuild((batch.map { it.threadId } + old).distinct())
                 batch.clear()
             }
             var n = 0
@@ -128,7 +129,8 @@ class Store private constructor(val ctx: Context) {
                 n++
                 val id = c.getLong(0)
                 gone.remove(id)
-                if (id in have) continue
+                val k = have[id]
+                if (k != null && k.date == c.getLong(4)) { if (!k.read && c.getInt(6) == 1) seen += id; continue }
                 val type = c.getInt(5)
                 if (type == Telephony.Sms.MESSAGE_TYPE_DRAFT) continue
                 val address = c.getString(2) ?: continue
@@ -142,31 +144,32 @@ class Store private constructor(val ctx: Context) {
             }
             flush()
         }
-        if (gone.isNotEmpty() && have.isNotEmpty()) forget(false, gone.toList())
+        // Read in another app.
+        for (part in seen.chunked(400)) { val ts = dao.threadsOfProv(false, part); dao.markProvRead(part); rebuild(ts) }
+        if (gone.isNotEmpty()) forget(false, gone.toList())
     }
 
     private suspend fun forget(mms: Boolean, prov: List<Long>) {
         val ts = HashSet<Long>()
-        for (part in prov.chunked(400)) {
-            val q = SimpleSQLiteQuery("SELECT DISTINCT threadId AS cat, 0 AS n FROM msg WHERE mms = ${if (mms) 1 else 0} AND provId IN (${part.joinToString()})")
-            dao.counts(q).forEach { ts += it.cat.toLong() }
-            db.withTransaction { db.openHelper.writableDatabase.execSQL("DELETE FROM msg WHERE mms = ${if (mms) 1 else 0} AND provId IN (${part.joinToString()})") }
-        }
+        for (part in prov.chunked(400)) { ts += dao.threadsOfProv(mms, part); dao.deleteProv(mms, part) }
         rebuild(ts.toList())
     }
 
     private suspend fun syncMms() {
-        val have = dao.provIds(true).toHashSet()
-        val gone = HashSet(have)
-        val batch = ArrayList<Msg>()
+        val have = dao.known(true).associateBy { it.provId }
+        val gone = HashSet(have.keys)
+        val batch = ArrayList<Msg>(); val reused = ArrayList<Long>()
         ctx.contentResolver.query(Telephony.Mms.CONTENT_URI, arrayOf("_id", "thread_id", "date", "msg_box", "read", "m_type"), null, null, "date DESC")?.use { c ->
             while (c.moveToNext()) {
                 val id = c.getLong(0); gone.remove(id)
-                if (id in have || c.getInt(5) == 130) continue // 130: only a notice that a message is waiting
+                if (c.getInt(5) == 130) continue // only a notice that a message is waiting
+                val k = have[id]
+                if (k != null) { if (k.date / 1000 == c.getLong(2)) continue; reused += id }
                 val mine = c.getInt(3) != Telephony.Mms.MESSAGE_BOX_INBOX
                 batch += readMms(id, c.getLong(1), c.getLong(2) * 1000, mine, c.getInt(4) == 1) ?: continue
             }
         }
+        if (reused.isNotEmpty()) forget(true, reused)
         if (batch.isNotEmpty()) { db.withTransaction { dao.insert(batch) }; rebuild(batch.map { it.threadId }.distinct()) }
         if (gone.isNotEmpty()) forget(true, gone.toList())
     }

@@ -13,3 +13,4 @@
 - **Standing like a laptop, an open chat takes the whole width**: messages above the fold, writing below it.
 - **Suspicious messages are never deleted by themselves**, because the warning can be wrong. Blocked senders' messages go after 30 days.
 - **A phone without a screen lock opens the app even when the app lock is on**, so that removing the PIN does not shut the messages away.
+- **A message is known by its number and its date.** Android gives the number of a deleted message to a later one, so the number alone once put new messages under another person.
