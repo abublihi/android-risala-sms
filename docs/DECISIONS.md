@@ -9,3 +9,7 @@
 - **App lock and hiding from screenshots are off by default.** The lock screen shows the sender's name without the text.
 - **Private chats use a key that the phone opens only after a fingerprint or PIN.** New messages can still be locked away while it is closed, because locking uses the public half.
 - **Own index beside the phone's message store.** The store has no fast search or sorting by kind. The store stays the truth, so other messages apps still see everything except private chats.
+- **Pages move between one and two columns as they are** (`movableContentOf` in `App.kt`). Rebuilding them lost unsent text and searches each time a foldable was opened.
+- **Standing like a laptop, an open chat takes the whole width**: messages above the fold, writing below it.
+- **Suspicious messages are never deleted by themselves**, because the warning can be wrong. Blocked senders' messages go after 30 days.
+- **A phone without a screen lock opens the app even when the app lock is on**, so that removing the PIN does not shut the messages away.

@@ -79,12 +79,10 @@ fun TabFrame(vm: AppVm, title: String, sub: String?, hint: String, scope: String
             if (filters != null) { filters(); Spacer(Modifier.height(6.dp)) }
         }
     }
-    // A list at its top stays there when something new comes above.
-    var last by remember { mutableStateOf(top) }
-    LaunchedEffect(top) {
-        if (top != last && (last == null || state.firstVisibleItemIndex <= 2) && !state.isScrollInProgress) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { state.scrollToItem(0) }
-        last = top
-    }
+    // A list left at its top stays there when something new comes above, however many come at once.
+    var atTop by remember { mutableStateOf(state.firstVisibleItemIndex == 0) }
+    LaunchedEffect(state) { androidx.compose.runtime.snapshotFlow { state.isScrollInProgress }.collect { moving -> if (!moving) atTop = state.firstVisibleItemIndex == 0 } }
+    LaunchedEffect(top) { if (atTop) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { state.scrollToItem(0) } }
     Column(Modifier.fillMaxSize()) {
         if (!space.low) head()
         LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(bottom = LocalBarInset.current)) {

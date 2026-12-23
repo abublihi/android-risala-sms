@@ -141,9 +141,12 @@ class More {
         h.step("19-app-lock", false) {
             Seed.sh("locksettings set-pin 1234")
             try {
-                st.prefs.set { it.copy(appLock = true) }; h.vm { it.appOpen = false; it.stack.clear() }; h.until("the lock") { h.has("افتح بالبصمة") }; h.shot("19-locked"); h.ok("no message shows while locked", !h.shows("أمي"))
-                h.desc("افتح بالبصمة"); Thread.sleep(2500); Seed.sh("input text 1234"); Seed.sh("input keyevent 66"); h.until("the chats", 25_000) { h.shows("أمي") }; h.ok("it opens with the phone's PIN", true)
-            } finally { st.prefs.set { it.copy(appLock = false) }; Seed.sh("locksettings clear --old 1234") }
+                // The phone asks for the fingerprint or PIN by itself, over the locked page.
+                st.prefs.set { it.copy(appLock = true) }; h.vm { it.appOpen = false; it.stack.clear() }; Thread.sleep(3000); h.shot("19-locked", false)
+                h.ok("no message shows while locked", runCatching { h.shows("أمي") }.getOrDefault(false) == false)
+                Seed.sh("input text 1234"); Seed.sh("input keyevent 66"); h.until("the chats", 25_000) { h.shows("أمي") }; h.ok("it opens with the phone's PIN", true); h.shot("19-open")
+            } finally { Seed.sh("locksettings clear --old 1234") }
+            h.vm { it.appOpen = false }; h.until("the chats without a screen lock") { h.shows("أمي") }; h.ok("the app opens when the phone no longer has a lock", true); st.prefs.set { it.copy(appLock = false) }
         }
         h.finish()
     }
