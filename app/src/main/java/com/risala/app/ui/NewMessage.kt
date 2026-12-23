@@ -111,7 +111,7 @@ fun NewPage(vm: AppVm, to: String, body: String) {
                             Label(l.t("Recent", "الأكثر مراسلة"))
                             Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                                 top.forEach { c ->
-                                    val on = Norm.phoneKey(number) == c.key; val n = nameOf(c.address); val first = n.substringBefore(' ')
+                                    val on = Norm.phoneKey(number) == c.key; val n = nameOf(c.address); val first = shortName(n)
                                     Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).clickable(role = Role.Button) { choose(n, c.address) }.semantics { selected = on }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                                         Box(Modifier.size(58.dp), contentAlignment = Alignment.Center) {
                                             Box(Modifier.size(58.dp).then(if (on) Modifier.border(2.dp, cs.primary, CircleShape) else Modifier), contentAlignment = Alignment.Center) { Avatar(c.address, 48.dp) }
@@ -200,7 +200,7 @@ private fun SimRow(sims: List<com.risala.app.sms.Sim>, chosen: Int, onPick: (Int
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                 ) {
                     SimIcon(s, if (on) cs.primary else c)
-                    Text(simName(l, s), Modifier.weight(1f, fill = false), fontSize = 14.sp, lineHeight = 20.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = c, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    FitText(simName(l, s), Modifier.weight(1f, fill = false), fontSize = 14.sp, minSize = 8.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = c)
                 }
             }
         }

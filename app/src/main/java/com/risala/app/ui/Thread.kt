@@ -160,8 +160,10 @@ fun ThreadPage(vm: AppVm, thread: Long, address: String, jump: Long) {
             if (!space.wide || vm.stack.size > 1) BackButton({ vm.back() })
             Avatar(address, if (space.low) 34.dp else 42.dp)
             Column(Modifier.weight(1f)) {
-                Text(nameOf(address), fontSize = 18.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (known && !space.low) Text("\u2066$address\u2069", fontSize = 12.5.sp, lineHeight = 17.sp, color = cs.onSurfaceVariant, maxLines = 1)
+                // A number is made smaller rather than cut: half a number says nothing.
+                if (!known && address.any { it.isDigit() } && address.none { it.isLetter() }) FitText("\u2066$address\u2069", fontSize = 18.sp, minSize = 9.sp, fontWeight = FontWeight.Bold, color = cs.onSurface)
+                else Text(nameOf(address), fontSize = 18.sp, lineHeight = 25.sp, fontWeight = FontWeight.Bold, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                if (known && !space.low) FitText("\u2066$address\u2069", fontSize = 12.5.sp, minSize = 6.5.sp, color = cs.onSurfaceVariant)
             }
             IconTileButton(Ic.search, l.t("Search this chat", "بحث في المحادثة")) { finding = true }
             if (canReply(address) && !space.low) IconTileButton(Ic.phone, l.t("Call", "اتصال")) { runCatching { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(address.substringBefore(", "))))) } }
@@ -187,9 +189,10 @@ fun ThreadPage(vm: AppVm, thread: Long, address: String, jump: Long) {
             }
         }
     }
+    val draft = rememberDraft(address) // kept here, so that folding the phone does not lose it
     val bottom: @Composable () -> Unit = {
         if (finding) FindNav(hits.size, at) { d -> at = (at + d).coerceIn(0, (hits.size - 1).coerceAtLeast(0)); hits.getOrNull(at)?.let { scope.launch { goTo(it) } } }
-        else if (canReply(address)) Composer(address) { text, pic, sub ->
+        else if (canReply(address)) Composer(address, draft) { text, pic, sub ->
             st.launch { if (pic != null) Mms.send(st, address, text, pic, sub) else Sender.send(st, address, text, sub) }
         }
         else Box(Modifier.fillMaxWidth().padding(16.dp).navigationBarsPadding(), contentAlignment = Alignment.Center) { Text(l.t("You can’t reply to this sender", "لا يمكن الرد على هذا المرسل"), fontSize = 13.5.sp, lineHeight = 20.sp, color = cs.onSurfaceVariant, textAlign = TextAlign.Center) }
@@ -349,11 +352,19 @@ private fun FindNav(n: Int, at: Int, onMove: (Int) -> Unit) {
 
 // ------------------------------------------------------------------------------------------ writing
 
+/** What is written and not sent yet. */
+class Draft(val text: androidx.compose.runtime.MutableState<String>, val pic: androidx.compose.runtime.MutableState<String?>)
+
 @Composable
-fun Composer(address: String, onSend: (String, Uri?, Int) -> Unit) {
+fun rememberDraft(address: String): Draft {
+    val t = rememberSaveable(address) { mutableStateOf("") }; val p = rememberSaveable(address) { mutableStateOf<String?>(null) }
+    return remember(t, p) { Draft(t, p) }
+}
+
+@Composable
+fun Composer(address: String, draft: Draft = rememberDraft(address), onSend: (String, Uri?, Int) -> Unit) {
     val cs = MaterialTheme.colorScheme; val l = LocalLang.current; val ctx = LocalContext.current; val s = LocalSettings.current; val st = LocalStore.current; val space = LocalSpace.current
-    var text by rememberSaveable(address) { mutableStateOf("") }
-    var pic by rememberSaveable(address) { mutableStateOf<String?>(null) }
+    var text by draft.text; var pic by draft.pic
     val sims = remember { Sender.sims(ctx) }
     var sub by rememberSaveable { mutableStateOf(s.sub.takeIf { x -> sims.any { it.id == x } } ?: -1) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { u -> if (u != null) pic = u.toString() }

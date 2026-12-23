@@ -39,8 +39,11 @@ class Harness(val rule: ComposeTestRule, folder: String) {
 
     fun <T> vm(f: (AppVm) -> T): T { var r: T? = null; scenario.onActivity { r = f(ViewModelProvider(it)[AppVm::class.java]) }; rule.waitForIdle(); @Suppress("UNCHECKED_CAST") return r as T }
 
+    /** Lets waits inside the app (the short pause before a search) pass: they follow the test's own clock. */
+    fun settle() { rule.waitForIdle(); rule.mainClock.advanceTimeBy(400); rule.waitForIdle() }
+
     fun shot(name: String, check: Boolean = true) {
-        rule.waitForIdle(); Thread.sleep(450); rule.waitForIdle()
+        settle(); Thread.sleep(350); settle()
         val pic = runCatching { inst.uiAutomation.takeScreenshot()?.copy(Bitmap.Config.ARGB_8888, false) }.getOrNull()
         val issues = if (check) LayoutCheck.compose(rule, ctx, screen.width().toFloat(), screen.height().toFloat(), pic) else emptyList()
         issues.distinctBy { it.kind + it.text }.forEach { if (it.fails) problems += "$name · $it" else shortened += "$name · $it" }
@@ -57,13 +60,13 @@ class Harness(val rule: ComposeTestRule, folder: String) {
 
     fun step(name: String, picture: Boolean = true, block: () -> Unit) {
         runCatching {
-            try { block() } catch (e: IllegalArgumentException) { if (e.message?.contains("multithreaded access") != true) throw e; Thread.sleep(500); rule.waitForIdle(); block() }
+            try { block() } catch (e: Exception) { if (generateSequence<Throwable>(e) { it.cause }.none { it.message?.contains("multithreaded access") == true }) throw e; notes += "tried again: $name"; Thread.sleep(500); rule.waitForIdle(); block() }
             if (picture) shot(name)
         }.onFailure { broken += "$name: ${it::class.simpleName}: ${it.message?.lineSequence()?.take(3)?.joinToString(" ")?.take(600)}"; runCatching { shot("$name-failed", false) } }
     }
 
     fun ok(what: String, cond: Boolean, detail: Any? = null) { if (cond) notes += "ok: $what" + (detail?.let { " ($it)" } ?: "") else broken += "$what: failed" + (detail?.let { " ($it)" } ?: "") }
-    fun until(what: String, ms: Long = 15_000, cond: () -> Boolean) { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { if (runCatching(cond).getOrDefault(false)) { rule.waitForIdle(); return }; Thread.sleep(150) }; error("waited ${ms}ms for: $what") }
+    fun until(what: String, ms: Long = 15_000, cond: () -> Boolean) { val end = System.currentTimeMillis() + ms; while (System.currentTimeMillis() < end) { if (runCatching(cond).getOrDefault(false)) { rule.waitForIdle(); return }; Thread.sleep(150); runCatching { settle() } }; error("waited ${ms}ms for: $what") }
 
     private fun find(q: () -> SemanticsNodeInteractionCollection, long: Boolean) {
         val w = screen.width() + 1f; val phone = screen.width() / dm.density < 600f
