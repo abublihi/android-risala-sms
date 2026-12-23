@@ -38,6 +38,9 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     var appOpen by mutableStateOf(false)
     var privateOpen by mutableStateOf(false)
     var toast by mutableStateOf<String?>(null)
+    /** False when another app has become the phone's messaging app. */
+    var isDefault by mutableStateOf(true)
+    fun resumed() { isDefault = store.isDefault; if (store.prefs.now.onboarded) resync() }
 
     fun open(p: Page, wide: Boolean = false) {
         // Beside a list, a new page takes the place of the one shown there.

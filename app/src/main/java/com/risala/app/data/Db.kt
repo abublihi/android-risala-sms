@@ -157,7 +157,7 @@ interface MsgDao {
     @Query("SELECT * FROM sched ORDER BY at LIMIT 1") suspend fun nextScheduled(): Sched?
     @Query("SELECT * FROM sched WHERE at <= :now ORDER BY at") suspend fun due(now: Long): List<Sched>
     @Insert suspend fun addScheduled(s: Sched): Long
-    @Query("DELETE FROM sched WHERE id = :id") suspend fun dropScheduled(id: Long)
+    @Query("DELETE FROM sched WHERE id = :id") suspend fun dropScheduled(id: Long): Int
 
     // ---- private chats
     @Insert suspend fun addKey(k: VaultKey): Long

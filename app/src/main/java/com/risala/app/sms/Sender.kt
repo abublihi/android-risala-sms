@@ -106,6 +106,14 @@ object Sender {
 
     // ---------------------------------------------------------------- later
 
+    fun exact(ctx: Context) = Build.VERSION.SDK_INT < 31 || ctx.getSystemService(AlarmManager::class.java)?.canScheduleExactAlarms() == true
+
+    suspend fun cancel(st: Store, s: Sched) { st.dao.dropScheduled(s.id); arm(st) }
+    suspend fun sendNow(st: Store, s: Sched) {
+        if (st.dao.dropScheduled(s.id) == 0) return
+        if (s.media != null) Mms.send(st, s.address, s.body, Uri.parse(s.media), s.sub) else send(st, s.address, s.body, s.sub)
+        arm(st)
+    }
     suspend fun schedule(st: Store, s: Sched) { st.dao.addScheduled(s); arm(st) }
 
     suspend fun arm(st: Store) {
@@ -120,7 +128,7 @@ object Sender {
 
     suspend fun sendDue(st: Store) {
         for (s in st.dao.due(System.currentTimeMillis() + 1000)) {
-            st.dao.dropScheduled(s.id)
+            if (st.dao.dropScheduled(s.id) == 0) continue // the alarm and the app opening can come together: one of them sends
             if (s.media != null) Mms.send(st, s.address, s.body, Uri.parse(s.media), s.sub) else send(st, s.address, s.body, s.sub)
         }
         arm(st)

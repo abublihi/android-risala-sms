@@ -74,6 +74,7 @@ fun TabFrame(vm: AppVm, title: String, sub: String?, hint: String, scope: String
                 IconTileButton(Ic.gear, l.t("Settings", "الإعدادات")) { vm.open(Page(Page.Kind.SETTINGS), space.wide) }
             }
             SearchPill(hint, Modifier.padding(bottom = 10.dp)) { vm.open(Page(Page.Kind.SEARCH, a = scope), space.wide) }
+            if (!vm.isDefault) NotDefault()
             Progress(vm)
             if (filters != null) { filters(); Spacer(Modifier.height(6.dp)) }
         }
@@ -89,6 +90,37 @@ fun TabFrame(vm: AppVm, title: String, sub: String?, hint: String, scope: String
         LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(bottom = LocalBarInset.current)) {
             if (space.low) item(key = "head") { head() }
             body()
+        }
+    }
+}
+
+/** Another app receives the messages: say so, with the way back. */
+@Composable
+private fun NotDefault() {
+    val l = LocalLang.current; val t = tones(); val cs = MaterialTheme.colorScheme; val ctx = LocalContext.current
+    val role = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { }
+    Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(t.goldC).padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Text(l.t("Another app receives your messages", "تطبيق آخر يستقبل رسائلك"), fontSize = 15.5.sp, lineHeight = 23.sp, fontWeight = FontWeight.Bold, color = cs.onSurface)
+        Text(l.t("Make Risala the main messaging app to send, receive and clean up.", "اجعل «رسالة» التطبيق الأساسي لتستقبل وترسل وتنظّف."), fontSize = 13.5.sp, lineHeight = 21.sp, color = cs.onSurfaceVariant)
+        BigButton(l.t("Make it the main app", "اجعله الأساسي"), Modifier.padding(top = 10.dp).fillMaxWidth(), t.gold, if (t.dark) androidx.compose.ui.graphics.Color(0xFF2A1F05) else androidx.compose.ui.graphics.Color.White) { runCatching { role.launch(roleIntent(ctx)) } }
+    }
+}
+
+fun roleIntent(ctx: android.content.Context): android.content.Intent =
+    if (android.os.Build.VERSION.SDK_INT >= 29) ctx.getSystemService(android.app.role.RoleManager::class.java).createRequestRoleIntent(android.app.role.RoleManager.ROLE_SMS)
+    else android.content.Intent(android.provider.Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT).putExtra(android.provider.Telephony.Sms.Intents.EXTRA_PACKAGE_NAME, ctx.packageName)
+
+/** A message waiting for its time: read it, send it now, or cancel it. */
+@Composable
+private fun ScheduledSheet(vm: AppVm, s: com.risala.app.data.Sched, onClose: () -> Unit) {
+    val l = LocalLang.current; val st = LocalStore.current; val cs = MaterialTheme.colorScheme
+    Sheet(onClose) {
+        Text(l.t("To ", "إلى ") + nameOf(s.address), Modifier.padding(horizontal = 6.dp), fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
+        Text(l.dayLabel(Lang.at(s.at).toLocalDate()) + " · " + l.time(s.at), Modifier.padding(horizontal = 6.dp), fontSize = 14.sp, lineHeight = 21.sp, color = cs.onSurfaceVariant)
+        Text(s.body.ifBlank { l.t("Picture", "صورة") }, Modifier.padding(horizontal = 6.dp, vertical = 12.dp), fontSize = 16.sp, lineHeight = 26.sp)
+        DCard {
+            MenuRow(Ic.up, l.t("Send it now", "إرسال الآن")) { st.launch { com.risala.app.sms.Sender.sendNow(st, s) }; onClose() }
+            MenuRow(Ic.trash, l.t("Cancel it", "إلغاء الرسالة"), true) { st.launch { com.risala.app.sms.Sender.cancel(st, s) }; vm.toast = l.t("Cancelled", "أُلغيت"); onClose() }
         }
     }
 }
@@ -113,12 +145,17 @@ fun ChatsTab(vm: AppVm) {
     val unread by remember { st.dao.unreadConvs(0) }.collectAsState(0)
     val unknown by remember { st.dao.unknownConvs(0) }.collectAsState(0)
     var menu by remember { mutableStateOf<Conv?>(null) }
+    val waiting by remember { st.dao.scheduled() }.collectAsState(emptyList()); var later by remember { mutableStateOf<com.risala.app.data.Sched?>(null) }
     val open = vm.stack.lastOrNull()?.takeIf { it.kind == Page.Kind.THREAD }?.id
     TabFrame(
         vm, l.t("Chats", "المحادثات"), l.head(LocalDate.now()), l.t("Search a name, word or number", "ابحث عن اسم أو كلمة أو رقم"), "",
         top = if (rows.itemCount > 0) rows.peek(0)?.let { it.threadId to it.date } else null,
         filters = { Pills(listOf(l.t("All", "الكل"), l.t("Unread", "غير المقروءة") + if (unread > 0) " " + l.num(unread) else "", l.t("Unknown", "غير المحفوظين") + if (unknown > 0) " " + l.num(unknown) else ""), f) { vm.chatFilter.value = it } },
     ) {
+        if (f == 0) items(waiting.size, { "s" + waiting[it].id }) { i ->
+            val w = waiting[i]; val t = tones()
+            MsgCardRow(i == 0, i == waiting.lastIndex, { IconTile(Ic.clock, t.goldC, t.gold) }, l.t("To ", "إلى ") + nameOf(w.address), AnnotatedString(l.dayLabel(Lang.at(w.at).toLocalDate()) + " · " + l.time(w.at) + "\n" + w.body.replace('\n', ' ')), lines = 3) { later = w }
+        }
         empty(rows, Ic.chat, { if (f == 0) l.t("No chats yet", "لا محادثات بعد") else l.t("Nothing here", "لا شيء هنا") }, { if (f == 0) l.t("Messages from people will show here.", "تظهر هنا رسائل الأشخاص.") else null })
         items(rows.itemCount, rows.itemKey { it.threadId }) { i ->
             val c = rows[i] ?: return@items
@@ -135,6 +172,7 @@ fun ChatsTab(vm: AppVm) {
         }
     }
     menu?.let { c -> ThreadMenu(vm, c.threadId, c.address, Cat.PERSONAL) { menu = null } }
+    later?.let { s -> ScheduledSheet(vm, s) { later = null } }
 }
 
 /** «Today», «This week», then months. */

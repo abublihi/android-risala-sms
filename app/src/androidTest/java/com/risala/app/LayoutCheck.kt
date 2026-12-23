@@ -79,7 +79,7 @@ object LayoutCheck {
             issues += overlaps(placedTexts)
             // Black on black: the letters can hardly be told from what is behind them.
             val floor = screenH - 120f * ctx.resources.displayMetrics.density // the tab pill fades the text under it
-            if (shot != null && fullScreen && roots.size == 1) for ((text, rect) in placedTexts) if (rect in whole && rect.bottom < floor || screenW / ctx.resources.displayMetrics.density >= 600) {
+            if (shot != null && fullScreen && roots.size == 1) for ((text, rect) in placedTexts) if (rect in whole && (rect.bottom < floor || screenW / ctx.resources.displayMetrics.density >= 600)) {
                 val c = contrast(shot, rect)
                 if (c < 2f) issues.add(Issue("unreadable", text, rect, "contrast $c"))
             }

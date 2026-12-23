@@ -119,7 +119,7 @@ fun SearchPage(vm: AppVm, start: String) {
                 val kinds = listOf(Flag.IMAGE to Ic.image, Flag.LINK to Ic.link, Flag.APPOINTMENT to Ic.cal, Flag.AMOUNT to Ic.bank, Flag.PHONE to Ic.phone, 0 to Ic.star)
                 kinds.chunked(2).forEach { two -> Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { two.forEach { (f, i) ->
                     Row(Modifier.weight(1f).heightIn(min = 54.dp).clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainerLowest).border(1.dp, cs.outlineVariant, RoundedCornerShape(18.dp)).clickable(role = Role.Button) { if (f == 0) star = true else flag = f }.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Icon(i, null, Modifier.size(22.dp), tint = cs.primary); FitText(if (f == 0) l.t("Starred", "المميزة") else flagName(l, f), fontSize = 15.sp, minSize = 11.sp, fontWeight = FontWeight.SemiBold, then = listOf(FitStep(if (f == 0) l.t("Starred", "المميزة") else flagName(l, f), 2, 7.sp)))
+                        Icon(i, null, Modifier.size(22.dp), tint = cs.primary); FitText(if (f == 0) l.t("Starred", "المميزة") else flagName(l, f), fontSize = 15.sp, minSize = 11.sp, fontWeight = FontWeight.SemiBold, then = listOf(FitStep(if (f == 0) l.t("Starred", "المميزة") else flagName(l, f), 2, 6.sp)))
                     }
                 } } }
             }
