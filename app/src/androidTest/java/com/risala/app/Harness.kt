@@ -15,7 +15,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.swipe
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -44,8 +44,11 @@ class Harness(val rule: ComposeTestRule, folder: String) {
 
     fun shot(name: String, check: Boolean = true) {
         settle(); Thread.sleep(350); settle()
-        val pic = runCatching { inst.uiAutomation.takeScreenshot()?.copy(Bitmap.Config.ARGB_8888, false) }.getOrNull()
-        val issues = if (check) LayoutCheck.compose(rule, ctx, screen.width().toFloat(), screen.height().toFloat(), pic) else emptyList()
+        fun picture() = runCatching { inst.uiAutomation.takeScreenshot()?.copy(Bitmap.Config.ARGB_8888, false) }.getOrNull()
+        var pic = picture()
+        var issues = if (check) LayoutCheck.compose(rule, ctx, screen.width().toFloat(), screen.height().toFloat(), pic) else emptyList()
+        // A picture taken in the middle of a change shows nothing yet: look once more.
+        if (issues.any { it.kind == "unreadable" }) { Thread.sleep(1200); settle(); pic = picture(); issues = LayoutCheck.compose(rule, ctx, screen.width().toFloat(), screen.height().toFloat(), pic) }
         issues.distinctBy { it.kind + it.text }.forEach { if (it.fails) problems += "$name · $it" else shortened += "$name · $it" }
         if (pic != null) {
             val copy = pic.copy(Bitmap.Config.ARGB_8888, true); val c = Canvas(copy)
@@ -76,7 +79,7 @@ class Harness(val rule: ComposeTestRule, folder: String) {
             val h = screen.height() + 1f
             val i = nodes.indexOfLast { val b = it.boundsInWindow; b.width > 0f && b.height >= 1f && b.left >= -1f && b.right <= w && b.top >= 0f && b.bottom <= h }
             if (i >= 0) { if (long) all[i].performTouchInput { longClick() } else all[i].performClick(); rule.waitForIdle(); return }
-            if (n in 2..7) runCatching { val roots = rule.onAllNodes(isRoot()); roots[roots.fetchSemanticsNodes().size - 1].performTouchInput { swipeUp(height * 0.7f, height * 0.45f, 900) } }
+            if (n in 2..7) runCatching { val roots = rule.onAllNodes(isRoot()); roots[roots.fetchSemanticsNodes().size - 1].performTouchInput { val x = if (phone) width * 0.5f else if (n % 2 == 0) width * 0.25f else width * 0.72f; swipe(Offset(x, height * 0.75f), Offset(x, height * 0.4f), 900) } }
             Thread.sleep(250); rule.waitForIdle()
         }
         val texts = runCatching { rule.onAllNodes(androidx.compose.ui.test.SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsProperties.Text)).fetchSemanticsNodes().mapNotNull { x -> x.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString("") { it.text } }.take(25).joinToString("|") }.getOrDefault("?")

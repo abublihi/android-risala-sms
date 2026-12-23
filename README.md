@@ -8,11 +8,12 @@
 - **حذف تلقائي**: رموز التحقق بعد ٢٤ ساعة، والإعلانات بعد ٧ أيام. يشمل الرسائل التي تصل بعد تثبيت التطبيق فقط، ولا يحذف إلا ما كان واضحًا، ولا يمس ما ميّزته بنجمة. ويمكن إيقافه.
 - **تنظيف القديم**: تُجمع الرموز أو الإعلانات القديمة في قائمة واحدة محددة كلها، تستثني منها ما تريد وتحذف الباقي.
 - **بحث** في كل الرسائل باسم أو كلمة أو رقم أو تاريخ أو نوع، ويفهم اختلاف كتابة الهمزات والتشكيل. وبحث داخل المحادثة نفسها.
-- **رسالة جديدة** بنفس شكل صفحة الإضافة في تطبيق أهلّة، مع الإرسال لاحقًا بالتاريخ الهجري أو الميلادي.
+- **رسالة جديدة** بنفس شكل صفحة الإضافة في تطبيق أهلّة، مع اختيار الشريحة باسم الشركة، والإرسال لاحقًا بالتاريخ الهجري أو الميلادي. الرسالة المنتظرة تظهر أعلى المحادثات، وتستطيع إرسالها الآن أو إلغاءها.
+- **التاريخ كما تحب**: هجري، أو ميلادي، أو الاثنان معًا، في القائمة وداخل المحادثات.
 - **تنبيه من الاحتيال**: الرسالة المشبوهة تصل بلا رابط يُفتح بلمسة، مع سبب التنبيه.
 - **المحادثات الخاصة** (اختيارية ومطفأة): تُشفّر داخل الهاتف وتُفتح بالبصمة. الشرح وطريقة التفعيل في الدليل داخل التطبيق. التشفير يحمي ما هو محفوظ في الهاتف، أما الرسالة النصية نفسها فتمر بشبكة شركة الاتصالات بلا تشفير.
 - **نسخة احتياطية** في ملف واحد مقفل بكلمة مرور.
-- عربي وإنجليزي، فاتح وداكن، ومن الهاتف الصغير إلى القابل للطي والتابلت.
+- عربي وإنجليزي، فاتح وداكن، ومن الهاتف الصغير إلى القابل للطي والتابلت: عمودان على الشاشة الكبيرة، ولا شيء فوق المفصل، ولا يضيع ما كتبته عند فتح الجهاز أو ثنيه.
 
 ## In English
 
@@ -21,7 +22,9 @@ An Android text-messages app that is tidy, fast, and does not have the internet 
 - Messages are sorted on the phone into Chats, Services, Codes and Ads. Your contacts always stay in Chats.
 - Codes are deleted after 24 hours and ads after 7 days: only ones that arrive after the app is installed, only clear ones, and never starred ones. You can turn this off.
 - Clean-up gathers old codes or ads in one list, all selected; take out what you want to keep and delete the rest.
-- Search everywhere or inside a chat. Send later by Hijri or Gregorian date. Suspicious messages say why and their links do not open with one tap.
+- Search everywhere or inside a chat. Choose the SIM by its company name. Send later by Hijri or Gregorian date; a waiting message shows above the chats and can be sent now or cancelled.
+- Dates in Hijri, Gregorian or both, in the lists and inside chats.
+- Suspicious messages say why and their links do not open with one tap.
 - Private chats are optional and off: encrypted on the phone, opened with a fingerprint. This protects what is stored; a text message itself still crosses the carrier's network unencrypted.
 - Password-locked backup file. Arabic and English, light and dark, small phones to foldables and tablets.
 

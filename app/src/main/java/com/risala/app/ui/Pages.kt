@@ -129,7 +129,8 @@ private fun LockFace(title: String, sub: String, note: String?, onClick: () -> U
 fun LockedApp(vm: AppVm) {
     val l = LocalLang.current; val a = LocalContext.current.activity() as? FragmentActivity
     val title = l.t("Open Risala", "افتح رسالة")
-    fun go() { if (a != null) unlock(a, title) { vm.appOpen = true } else vm.appOpen = true }
+    // Without a screen lock on the phone there is nothing to unlock with: the messages must not stay shut for ever.
+    fun go() { if (a != null && a.getSystemService(KeyguardManager::class.java)?.isDeviceSecure == true) unlock(a, title) { vm.appOpen = true } else vm.appOpen = true }
     LaunchedEffect(Unit) { go() }
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LockFace(l.t("Unlock with your fingerprint", "افتح بالبصمة"), l.t("or your screen lock", "أو برمز قفل الهاتف"), null) { go() } }
 }
@@ -250,7 +251,7 @@ fun SettingsPage(vm: AppVm) {
             val h = listOf(l.t("As the phone", "مثل الهاتف"), l.t("Light", "فاتح"), l.t("Dark", "داكن")); val ht = l.t("Theme", "المظهر")
             DRow(Ic.theme, ht, h[s.theme.coerceIn(0, 2)], chevron = true, onClick = { choose = Triple(ht, h, s.theme to { i -> set { it.copy(theme = i) } }) })
         }
-        Section(null) { DRow(null, l.t("Blocked and suspicious", "محظورة ومشبوهة"), leading = { IconTile(Ic.block, t.wkC, t.wk) }, value = l.num(remember { st.dao.badCount() }.collectAsState(0).value), chevron = true, onClick = { vm.open(Page(Page.Kind.BLOCKED), space.wide) }) }
+        Section(null) { DRow(null, l.t("Blocked and suspicious", "محظورة ومشبوهة"), leading = { IconTile(Ic.block, t.wkC, t.wk) }, value = remember { st.dao.badCount() }.collectAsState(0).value.takeIf { it > 0 }?.let { l.num(it) }, chevron = true, onClick = { vm.open(Page(Page.Kind.BLOCKED), space.wide) }) }
     }
     choose?.let { (title, opts, c) -> Sheet({ choose = null }) { SheetTitle(title); Spacer(Modifier.height(10.dp)); DCard { opts.forEachIndexed { i, o -> DRow(null, o, onClick = { c.second(i); choose = null }) { if (i == c.first) Icon(Ic.check, l.t("Chosen", "المختار"), Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary) } } } } }
     pass?.let { (u, w) -> PasswordSheet(w, { pass = null }) { p, fail ->

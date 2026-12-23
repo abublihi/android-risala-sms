@@ -99,7 +99,7 @@ fun SearchPage(vm: AppVm, start: String) {
 
     Column(Modifier.fillMaxSize().imePadding()) {
         FindBar(null, q, { q = it }, l.t("Search all messages", "ابحث في كل الرسائل")) { vm.back() }
-        Pills(names.mapIndexed { i, n -> if (find.empty) n else n + " " + l.num(total(i)) }, cat, Modifier.padding(bottom = 6.dp)) { cat = it }
+        Pills(names.mapIndexed { i, n -> if (find.empty || total(i) == 0) n else n + " " + l.num(total(i)) }, cat, Modifier.padding(bottom = 6.dp)) { cat = it }
         val active = buildList<Pair<String, () -> Unit>> {
             if (who.isNotEmpty()) add(nameOf(who) to { who = "" })
             if (flag != 0) add(flagName(l, flag) to { flag = 0 }); if (star) add(l.t("Starred", "المميزة") to { star = false })
@@ -118,7 +118,7 @@ fun SearchPage(vm: AppVm, start: String) {
                 SectionLabel(l.t("Kind of content", "نوع المحتوى"))
                 val kinds = listOf(Flag.IMAGE to Ic.image, Flag.LINK to Ic.link, Flag.APPOINTMENT to Ic.cal, Flag.AMOUNT to Ic.bank, Flag.PHONE to Ic.phone, 0 to Ic.star)
                 kinds.chunked(2).forEach { two -> Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { two.forEach { (f, i) ->
-                    Row(Modifier.weight(1f).heightIn(min = 54.dp).clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainerLowest).border(1.dp, cs.outlineVariant, RoundedCornerShape(18.dp)).clickable(role = Role.Button) { if (f == 0) star = true else flag = f }.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.weight(1f).heightIn(min = 54.dp).clip(RoundedCornerShape(18.dp)).background(cs.surfaceContainerLowest).border(1.dp, cs.outlineVariant, RoundedCornerShape(18.dp)).clickable(role = Role.Button) { if (f == 0) star = true else flag = f }.padding(horizontal = 10.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         Icon(i, null, Modifier.size(22.dp), tint = cs.primary); FitText(if (f == 0) l.t("Starred", "المميزة") else flagName(l, f), fontSize = 15.sp, minSize = 11.sp, fontWeight = FontWeight.SemiBold, then = listOf(FitStep(if (f == 0) l.t("Starred", "المميزة") else flagName(l, f), 2, 6.sp)))
                     }
                 } } }
@@ -173,13 +173,13 @@ fun CleanPage(vm: AppVm) {
     PageFrame(vm, l.t("Clean up", "التنظيف"), l.t("Nothing is deleted before you check it", "لا يُحذف شيء قبل أن تراجعه")) {
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(cs.primaryContainer).padding(horizontal = 22.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                FitText(l.num(total), fontSize = 60.sp, minSize = 30.sp, fontWeight = FontWeight.Bold, color = cs.onPrimaryContainer, fontFamily = Amiri)
-                Text(if (total == 0) l.t("Nothing to clean", "لا شيء للتنظيف") else l.t("old messages you can delete", if (total % 100 in 3..10) "رسائل قديمة يمكنك حذفها" else "رسالة قديمة يمكنك حذفها"), fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium, color = cs.onPrimaryContainer)
+                if (total > 0) FitText(l.num(total), fontSize = 60.sp, minSize = 30.sp, fontWeight = FontWeight.Bold, color = cs.onPrimaryContainer, fontFamily = Amiri)
+                Text(if (total == 0) l.t("Nothing to clean", "لا شيء للتنظيف") else l.t("old messages you can delete", if (total % 100 in 3..10) "رسائل قديمة يمكنك حذفها" else "رسالة قديمة يمكنك حذفها"), fontSize = if (total == 0) 22.sp else 15.sp, lineHeight = if (total == 0) 32.sp else 22.sp, fontWeight = FontWeight.Medium, color = cs.onPrimaryContainer)
             }
             Icon(Ic.broom, null, Modifier.size(56.dp), tint = cs.onPrimaryContainer)
         }
         Section(l.t("Choose what to check", "اختر ما تراجعه")) {
-            @Composable fun r(k: CleanKind, i: ImageVector, a: String, b: String, bg: Color, fg: Color) = DRow(null, a, b, value = l.num(n[k] ?: 0), chevron = true, leading = { IconTile(i, bg, fg) }, onClick = { vm.open(Page(Page.Kind.CLEAN_LIST, a = k.name), space.wide) })
+            @Composable fun r(k: CleanKind, i: ImageVector, a: String, b: String, bg: Color, fg: Color) = DRow(null, a, b, value = (n[k] ?: 0).takeIf { it > 0 }?.let { l.num(it) }, chevron = true, leading = { IconTile(i, bg, fg) }, onClick = { vm.open(Page(Page.Kind.CLEAN_LIST, a = k.name), space.wide) })
             r(CleanKind.CODES, Ic.key, l.t("Codes", "رموز التحقق"), l.t("No longer valid", "انتهت صلاحيتها"), t.goldC, t.gold)
             r(CleanKind.ADS, Ic.horn, l.t("Ads", "الإعلانات"), l.t("Older than ${s.adsDays.coerceAtMost(7)} days", if (s.adsDays == 1) "أقدم من يوم" else "أقدم من ٧ أيام"), t.roseC, t.rose)
             r(CleanKind.DELIVERED, Ic.box, l.t("Finished deliveries", "توصيل منتهٍ"), l.t("Parcels that arrived", "شحنات وصلت"), t.stC, t.st)
