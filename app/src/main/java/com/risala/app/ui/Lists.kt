@@ -133,7 +133,7 @@ private fun Progress(vm: AppVm) {
     }
 }
 
-fun snippet(l: Lang, c: Conv): String = (if (c.mine) l.t("You: ", "أنت: ") else "") + when { c.snippet.isNotBlank() -> c.snippet; c.media -> l.t("Picture", "صورة"); else -> l.t("Message", "رسالة") }
+fun snippet(l: Lang, c: Conv): String = (if (c.mine) l.t("You: ", "أنت: ") else "") + when { c.snippet.isNotBlank() -> c.snippet; c.media -> l.t("Picture or file", "صورة أو ملف"); else -> l.t("Message", "رسالة") }
 
 @Composable
 fun ChatsTab(vm: AppVm) {

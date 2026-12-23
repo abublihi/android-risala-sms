@@ -81,7 +81,7 @@ class Store private constructor(val ctx: Context) {
     ) = Msg(
         provId = prov, mms = mms, threadId = thread, address = address, key = Norm.phoneKey(address), body = body, idx = Norm.index(body), date = date,
         mine = mine, status = status, read = read, sub = sub, cat = v.cat.id, sure = v.sure, code = v.code,
-        flags = v.flags or (if (media != null) Flag.IMAGE else 0), why = v.why.fold(0) { a, w -> a or (1 shl w.ordinal) }, star = star, fresh = fresh, media = media,
+        flags = v.flags or (if (Att.read(media).any { it.image }) Flag.IMAGE else 0), why = v.why.fold(0) { a, w -> a or (1 shl w.ordinal) }, star = star, fresh = fresh, media = media,
     )
 
     // ------------------------------------------------------------------ reading the phone's messages
@@ -92,9 +92,10 @@ class Store private constructor(val ctx: Context) {
             if (!has(Manifest.permission.READ_SMS)) return@withContext
             if (contacts.all.value.isEmpty()) contacts.load()
             val first = !prefs.indexed
-            runCatching { syncSms(first) }
-            runCatching { syncMms() }
-            prefs.indexed = true
+            val read = runCatching { syncSms(first) }.onFailure { android.util.Log.w("Risala", "reading texts stopped: ${it.javaClass.simpleName}") }
+            runCatching { syncMms() }.onFailure { android.util.Log.w("Risala", "reading picture messages stopped: ${it.javaClass.simpleName}") }
+            // Stopped half way: the next opening goes on from there, with its progress shown.
+            if (read.isSuccess) prefs.indexed = true
             _progress.value = null
         }
     }
@@ -175,12 +176,12 @@ class Store private constructor(val ctx: Context) {
     }
 
     private suspend fun readMms(id: Long, thread: Long, date: Long, mine: Boolean, read: Boolean): Msg? {
-        val text = StringBuilder(); var media: String? = null
+        val text = StringBuilder(); val atts = ArrayList<Att>()
         ctx.contentResolver.query(Uri.parse("content://mms/part"), arrayOf("_id", "ct", "text"), "mid = $id", null, null)?.use { p ->
             while (p.moveToNext()) {
                 val ct = p.getString(1) ?: continue
                 if (ct == "text/plain") { if (text.isNotEmpty()) text.append('\n'); text.append(p.getString(2) ?: "") }
-                else if (ct.startsWith("image/") && media == null) media = "content://mms/part/${p.getLong(0)}"
+                else if (!Att.hidden(ct)) atts += Att("content://mms/part/${p.getLong(0)}", ct)
             }
         }
         val who = ArrayList<String>()
@@ -188,8 +189,9 @@ class Store private constructor(val ctx: Context) {
             while (a.moveToNext()) { val x = a.getString(0) ?: continue; if (x == "insert-address-token") continue; if ((a.getInt(1) == 137) != mine) who += x }
         }
         val address = who.distinct().joinToString(", ").ifEmpty { return null }
+        if (prefs.now.privateOn && vault.has(Norm.phoneKey(address))) return null
         val v = if (mine) Verdict(Cat.PERSONAL, true) else sort(who.first(), text.toString())
-        return build(id, true, thread, address, text.toString(), date, mine, St.OK, read || mine, -1, v, fresh = false, media = media)
+        return build(id, true, thread, address, text.toString(), date, mine, St.OK, read || mine, -1, v, fresh = false, media = Att.write(atts))
     }
 
     // ------------------------------------------------------------------ conversation rows
@@ -260,6 +262,8 @@ class Store private constructor(val ctx: Context) {
     private fun plain(address: String, body: String, date: Long, mine: Boolean, read: Boolean, sub: Int, status: Int = St.OK) =
         build(0, false, 0, address, body, date, mine, status, read, sub, Verdict(Cat.PERSONAL, true), false)
 
+    fun incoming(address: String, body: String, date: Long, media: String?) = plain(address, body, date, mine = false, read = false, sub = -1).copy(media = media)
+
     private fun idAndThread(uri: Uri?, address: String): Pair<Long, Long> {
         val id = uri?.let { runCatching { ContentUris.parseId(it) }.getOrNull() } ?: -System.nanoTime()
         var thread = 0L
@@ -307,8 +311,11 @@ class Store private constructor(val ctx: Context) {
         rebuild(dao.counts(q).map { it.cat.toLong() })
     }
 
-    suspend fun addVaultOutgoing(hash: String, address: String, body: String): Long =
-        vault.add(hash, address, listOf(plain(address, body, System.currentTimeMillis(), mine = true, read = true, sub = -1, status = St.SENDING))).first()
+    suspend fun addVaultOutgoing(hash: String, address: String, body: String, media: String? = null): Long =
+        vault.add(hash, address, listOf(plain(address, body, System.currentTimeMillis(), mine = true, read = true, sub = -1, status = St.SENDING).copy(media = media))).first()
+
+    /** The bytes of a picture or another attachment, wherever it is kept. Null when it cannot be read. */
+    suspend fun bytes(uri: String): ByteArray? = withContext(Dispatchers.IO) { if (uri.startsWith("vault:")) runCatching { vault.file(uri) }.getOrNull() else Pictures.bytes(ctx, uri) }
 
     // ------------------------------------------------------------------ changes by the user
 
@@ -429,23 +436,34 @@ class Store private constructor(val ctx: Context) {
     // ------------------------------------------------------------------ private chats
 
     suspend fun makePrivate(thread: Long): Boolean = withContext(Dispatchers.IO) {
-        val list = dao.allOfThread(thread).filter { !it.mms }
-        val address = list.lastOrNull()?.address ?: return@withContext false
+        val all = dao.allOfThread(thread)
+        val address = all.lastOrNull()?.address ?: return@withContext false
         val h = vault.addThread(Norm.phoneKey(address), address)
+        // A message whose picture cannot be read stays where it is: nothing is deleted before it is kept.
+        val list = all.mapNotNull { m ->
+            if (m.media == null) m
+            else { val kept = Att.read(m.media).map { a -> bytes(a.uri)?.let { vault.keep(h, it, a.type) } }; if (null in kept) null else m.copy(media = Att.write(kept.filterNotNull())) }
+        }
         list.chunked(200).forEach { vault.add(h, address, it) }
         delete(list.map { IdProv(it.id, it.provId, it.mms, it.threadId) })
         true
     }
 
     /** Puts a private chat back among the others. Needs the user's unlock, like reading it. */
-    suspend fun makePublic(hash: String) = withContext(Dispatchers.IO) {
+    suspend fun makePublic(hash: String): Boolean = withContext(Dispatchers.IO) {
+        if (!isDefault) return@withContext false // the phone would refuse them, and they would be lost
         val rows = dao.vaultMsgList(hash)
-        val read = rows.map { it to vault.read(it) }
-        dao.dropVaultThread(hash)
-        for ((r, o) in read) restore(o.address, o.body, r.date, r.mine, r.read)
-        dao.dropVaultMsgs(hash)
-        sync()
+        val read = rows.map { r -> val o = vault.read(r); Triple(r, o, Att.read(o.media).map { it to vault.file(it.uri) }) }
+        val before = count()
+        for ((r, o, files) in read)
+            if (files.isEmpty()) restore(o.address, o.body, r.date, r.mine, r.read)
+            else com.risala.app.sms.Mms.put(this@Store, o.address, o.body, files.map { (a, b) -> a.type to b }, r.mine, r.date, r.read)
+        // The private copy goes only when every message is in the phone's store.
+        if (count() - before < rows.size) return@withContext false
+        vault.drop(hash)
+        sync(); true
     }
+    private fun count() = listOf(Telephony.Sms.CONTENT_URI, Telephony.Mms.CONTENT_URI).sumOf { u -> ctx.contentResolver.query(u, arrayOf("_id"), null, null, null)?.use { it.count } ?: 0 }
 
     private fun restore(address: String, body: String, date: Long, mine: Boolean, read: Boolean) {
         ctx.contentResolver.insert(Telephony.Sms.CONTENT_URI, ContentValues().apply {

@@ -8,15 +8,18 @@ import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.provider.Telephony
 import androidx.core.content.FileProvider
 import com.risala.app.core.Pdu
+import com.risala.app.data.Att
+import com.risala.app.data.Pictures
 import com.risala.app.data.Msg
 import com.risala.app.data.St
 import com.risala.app.data.Store
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 
@@ -34,11 +37,7 @@ object Mms {
 
     /** A picture small enough for every network. */
     fun shrink(ctx: Context, uri: Uri): ByteArray? = runCatching {
-        val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, o) }
-        var s = 1
-        while (maxOf(o.outWidth, o.outHeight) / (s * 2) >= 1280) s *= 2
-        val bmp = ctx.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = s }) } ?: return null
+        val bmp = Pictures.decode(Pictures.bytes(ctx, uri.toString()) ?: return null, 1280) ?: return null
         val k = 1280f / maxOf(bmp.width, bmp.height)
         var b = if (k < 1f) Bitmap.createScaledBitmap(bmp, (bmp.width * k).toInt(), (bmp.height * k).toInt(), true) else bmp
         var q = 85
@@ -60,13 +59,29 @@ object Mms {
         if (body.isNotBlank()) parts += Pdu.Part("text/plain", "text.txt", body.toByteArray())
         val prov = store(ctx, thread, tx, listOf(address), null, parts, mine = true, date = System.currentTimeMillis())
         st.addOutgoingMms(address, body, prov.first, thread, prov.second)
-        runCatching {
-            check(img != null)
-            val f = file(ctx, "$tx.pdu").apply { writeBytes(Pdu.send(listOf(address), parts, tx)) }
-            val pi = PendingIntent.getBroadcast(ctx, 0, Intent(ctx, Sender.StateReceiver::class.java).setAction("com.risala.app.SENT").setData(Uri.parse("msg://mms/${prov.first}/0/1")), flags())
-            Sender.manager(ctx, sub).sendMultimediaMessage(ctx, share(ctx, f), null, null, pi)
-        }.onFailure { st.sent(prov.first, true, St.FAILED) }
+        runCatching { check(img != null); hand(ctx, address, parts, tx, sub, "msg://mms/${prov.first}/0/1") }.onFailure { st.sent(prov.first, true, St.FAILED) }
         return thread
+    }
+
+    private fun hand(ctx: Context, address: String, parts: List<Pdu.Part>, tx: String, sub: Int, state: String) {
+        val f = file(ctx, "$tx.pdu").apply { writeBytes(Pdu.send(listOf(address), parts, tx)) }
+        val pi = PendingIntent.getBroadcast(ctx, 0, Intent(ctx, Sender.StateReceiver::class.java).setAction("com.risala.app.SENT").setData(Uri.parse(state)), flags())
+        Sender.manager(ctx, sub).sendMultimediaMessage(ctx, share(ctx, f), null, null, pi)
+    }
+
+    /** From a private chat: the picture is locked before it is sent, and nothing goes to the phone's shared store. */
+    suspend fun sendPrivate(st: Store, hash: String, address: String, body: String, picture: Uri, sub: Int) {
+        val img = shrink(st.ctx, picture); val tx = "T" + java.lang.Long.toHexString(System.currentTimeMillis())
+        val parts = listOfNotNull(img?.let { Pdu.Part("image/jpeg", "image.jpg", it) }, if (body.isBlank()) null else Pdu.Part("text/plain", "text.txt", body.toByteArray()))
+        val id = st.addVaultOutgoing(hash, address, body, img?.let { Att.write(listOf(st.vault.keep(hash, it, "image/jpeg"))) })
+        runCatching { check(img != null); hand(st.ctx, address, parts, tx, sub, "msg://vault/$id/0/1") }.onFailure { st.dao.vaultStatus(id, St.FAILED) }
+    }
+
+    /** Puts back into the phone's store a message that was in a private chat. */
+    fun put(st: Store, address: String, body: String, files: List<Pair<String, ByteArray>>, mine: Boolean, date: Long, read: Boolean) {
+        val parts = files.mapIndexed { i, (t, b) -> Pdu.Part(t, "file$i." + t.substringAfter('/').substringBefore(';').take(5), b) } + (if (body.isBlank()) emptyList() else listOf(Pdu.Part("text/plain", "text.txt", body.toByteArray())))
+        val (id, _) = store(st.ctx, st.threadFor(address), "", if (mine) listOf(address) else emptyList(), if (mine) null else address, parts, mine, date)
+        st.ctx.contentResolver.update(Uri.parse("content://mms/$id"), ContentValues().apply { put(Telephony.Mms.READ, if (read) 1 else 0); if (mine) put(Telephony.Mms.MESSAGE_BOX, Telephony.Mms.MESSAGE_BOX_SENT) }, null, null)
     }
 
     /** Writes a message with its parts into the phone's store. Returns its id and the picture's address. */
@@ -81,21 +96,40 @@ object Mms {
         fun addr(a: String, type: Int) = runCatching { cr.insert(Uri.parse("content://mms/$id/addr"), ContentValues().apply { put("address", a); put("charset", 106); put("type", type) }) }
         addr(from ?: "insert-address-token", 137)
         people.forEach { addr(it, 151) }
-        var media: String? = null
+        val atts = ArrayList<Att>()
         for ((i, p) in parts.withIndex()) runCatching {
             val u = cr.insert(Uri.parse("content://mms/$id/part"), ContentValues().apply {
                 put("seq", i); put("ct", p.type); put("name", p.name); put("cl", p.name); put("cid", "<${p.name}>")
                 if (p.type == "text/plain") { put("chset", 106); put("text", String(p.data)) }
             }) ?: return@runCatching
             if (p.type != "text/plain") cr.openOutputStream(u)?.use { it.write(p.data) }
-            if (p.type.startsWith("image/") && media == null) media = "content://mms/part/${ContentUris.parseId(u)}"
+            if (!Att.hidden(p.type)) atts += Att("content://mms/part/${ContentUris.parseId(u)}", p.type)
         }
-        return id to media
+        return id to Att.write(atts)
     }
 
+    /** Shows a file with whatever app the phone has for it. */
+    suspend fun open(ctx: Context, data: ByteArray?, type: String): Boolean = withContext(Dispatchers.IO) { runCatching {
+        val ext = android.webkit.MimeTypeMap.getSingleton().getExtensionFromMimeType(type) ?: type.substringAfter('/').take(4)
+        val u = share(ctx, file(ctx, "open.$ext").apply { writeBytes(data!!) })
+        ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(u, type).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)); true
+    }.getOrDefault(false) }
+
+    suspend fun toGallery(ctx: Context, data: ByteArray): Boolean = withContext(Dispatchers.IO) { runCatching {
+        val u = ctx.contentResolver.insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ContentValues().apply {
+            put("_display_name", "Risala-${System.currentTimeMillis()}.jpg"); put("mime_type", "image/jpeg"); if (Build.VERSION.SDK_INT >= 29) put("relative_path", "Pictures/Risala")
+        })!!
+        ctx.contentResolver.openOutputStream(u)!!.use { it.write(data) }; true
+    }.getOrDefault(false) }
+
     /** Stores a picture message that has been downloaded, and tells the user. */
-    suspend fun keep(st: Store, m: Pdu.Message, from: String): Msg {
+    suspend fun keep(st: Store, m: Pdu.Message, from: String): Msg? {
         val text = m.parts.filter { it.type == "text/plain" }.joinToString("\n") { String(it.data) }
+        val key = com.risala.app.core.Norm.phoneKey(from)
+        if (st.prefs.now.privateOn && st.vault.has(key)) { // straight into the private chat, without a sound
+            val h = st.vault.hash(key); val atts = m.parts.filter { !Att.hidden(it.type) }.map { st.vault.keep(h, it.data, it.type) }
+            st.vault.add(h, from, listOf(st.incoming(from, text, System.currentTimeMillis(), Att.write(atts)))); return null
+        }
         val thread = st.threadFor(from); val date = System.currentTimeMillis()
         val (prov, media) = store(st.ctx, thread, m.transaction ?: "", m.to, from, m.parts, mine = false, date = date)
         return st.receiveMms(from, listOf(from), text, date, prov, thread, media).also { Notifier.arrived(st, it) }
