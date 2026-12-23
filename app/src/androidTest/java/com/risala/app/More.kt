@@ -135,6 +135,18 @@ class More {
             h.ok("each conversation is in the list again", runBlocking { st.dao.threadOf(Norm.phoneKey(mum))?.let { st.dao.convIn(it) } } == 1, where(mum) + "; the other: " + where(fahad))
         }
 
+        // ---- another app deletes the newest message; the phone gives its number to the next one
+        h.step("17-number-used-again", false) {
+            val u = cr.insert(Telephony.Sms.CONTENT_URI, android.content.ContentValues().apply { put("address", "0500000073"); put("body", "ستُحذف"); put("date", System.currentTimeMillis() - 5000); put("type", 1); put("read", 0) })!!; val id = android.content.ContentUris.parseId(u)
+            runBlocking { st.sync() }; h.ok("it is in the lists", where("0500000073").contains("index 2"), where("0500000073"))
+            cr.delete(u, null, null)
+            val u2 = cr.insert(Telephony.Sms.CONTENT_URI, android.content.ContentValues().apply { put("address", "0500000051"); put("body", "رسالة أخرى"); put("date", System.currentTimeMillis()); put("type", 1); put("read", 0) })!!
+            runBlocking { st.sync() }
+            h.ok("the phone used the number again", android.content.ContentUris.parseId(u2) == id, "$id")
+            h.ok("the new message is under its own sender", runBlocking { st.dao.lastIn(st.dao.threadOf(Norm.phoneKey("0500000051"))!!) }?.body == "رسالة أخرى" && where("0500000073").contains("index 1"), where("0500000073"))
+            cr.update(u2, android.content.ContentValues().apply { put("read", 1) }, null, null); runBlocking { st.sync() }; h.ok("reading it in another app counts here", runBlocking { st.dao.lastIn(st.dao.threadOf(Norm.phoneKey("0500000051"))!!) }?.read == true)
+        }
+
         // ---- deleting a whole conversation, with its pictures
         h.step("18-delete-chat", false) {
             val all = count(); val his = runBlocking { st.dao.allOfThread(st.dao.threadOf(key)!!).count { !it.mms } }

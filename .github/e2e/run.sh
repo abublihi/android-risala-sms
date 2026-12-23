@@ -15,7 +15,7 @@ case "$SCREEN" in
   flip-cover)     SIZE=720x760;   DPI=320; FONTS="1.0 1.3" ;;                              # 360×380 dp, flip phone cover screen
   small)          SIZE=1080x1920; DPI=480; FONTS="1.0 1.5" ;;                              # 360×640 dp, small phone
   fold-cover)     SIZE=903x2315;  DPI=420; FONTS="1.0 1.5" ;;                              # 344×882 dp, foldable folded (narrow)
-  phone)          SIZE=1080x2340; DPI=440; FONTS="1.0 1.5"; MORE="Flows More Live Folds Bare" ;;     # 393×851 dp, usual phone
+  phone)          SIZE=1080x2340; DPI=440; FONTS="1.0 1.5"; MORE="Flows More Live Folds Bare Speed" ;;     # 393×851 dp, usual phone
   large)          SIZE=1290x2796; DPI=480; FONTS="1.0 1.5" ;;                              # 430×932 dp, large phone
   phone-land)     SIZE=2340x1080; DPI=440; FONTS="1.0 1.3" ;;                              # 851×393 dp, phone on its side
   fold-open)      SIZE=1811x2176; DPI=420; FONTS="1.0 1.3"; MORE="Flows More Folds" ;;          # 690×829 dp, foldable unfolded
@@ -23,7 +23,7 @@ case "$SCREEN" in
   tablet)         SIZE=1600x2560; DPI=320; FONTS="1.0 1.3" ;;                              # 800×1280 dp, tablet
   tablet-land)    SIZE=2560x1600; DPI=320; FONTS="1.0 1.3" ;;                              # 1280×800 dp, tablet on its side
   tablet-large)   SIZE=2048x2732; DPI=320; FONTS="1.0 1.3" ;;                              # 1024×1366 dp, large tablet
-  android-10|android-15) SIZE=1080x2340; DPI=440; FONTS="1.0"; MORE="Flows More Live Bare" ;;        # the usual phone on an old and a new Android
+  android-10|android-15) SIZE=1080x2340; DPI=440; FONTS="1.0"; MORE="Flows More Live Bare Speed" ;;        # the usual phone on an old and a new Android
   *) echo "unknown screen $SCREEN"; exit 2 ;;
 esac
 
@@ -82,12 +82,28 @@ send_texts() { # real text messages, once the Live test says it is ready
   sleep 4; adb emu sms send 0551239999 "Your parcel is on hold. Pay the fee within 24 hours: http://track-pay.example/x1"
 }
 
+speed() { # opening, scrolling and memory with a full phone (a debug build on an emulator that draws without a graphics chip)
+  run Full "$1"
+  local OUT="e2e-out/$1/full/speed.txt" T; sleep 3
+  { echo "Opening from closed, milliseconds:"
+    for _ in 1 2 3 4 5 6; do adb shell am force-stop "$PKG"; sleep 2; T=$(adb shell am start -W -n "$PKG/.MainActivity" | grep TotalTime | tr -dc 0-9); echo "  $T"; sleep 3; done
+    echo "Memory after opening:"; adb shell dumpsys meminfo "$PKG" | grep -E "TOTAL PSS|TOTAL:|Java Heap:|Native Heap:|Graphics:" | head -6
+    local W H; W=$(echo "$SIZE" | cut -dx -f1); H=$(echo "$SIZE" | cut -dx -f2)
+    adb shell dumpsys gfxinfo "$PKG" reset >/dev/null
+    for _ in $(seq 1 20); do adb shell input swipe $((W/3)) $((H*7/10)) $((W/3)) $((H*3/10)) 120; sleep 0.3; done
+    echo "Scrolling the list, 20 quick swipes:"; adb shell dumpsys gfxinfo "$PKG" | grep -E "Total frames|Janky frames|50th|90th|95th|99th" | head -7
+    echo "Memory after scrolling:"; adb shell dumpsys meminfo "$PKG" | grep -E "TOTAL PSS|TOTAL:" | head -2
+  } > "$OUT" 2>&1
+  echo "::group::$1 speed"; cat "$OUT"; echo "::endgroup::"
+}
+
 FIRST=1
 for FONT in $FONTS; do
   adb shell settings put system font_scale "$FONT"
   run Walk "$SCREEN-font$FONT"
   if [ "$FIRST" = 1 ]; then
     for M in $MORE; do
+      if [ "$M" = Speed ]; then speed "$SCREEN-font$FONT"; continue; fi
       if [ "$M" = Live ]; then send_texts & fi
       run "$M" "$SCREEN-font$FONT"
       wait

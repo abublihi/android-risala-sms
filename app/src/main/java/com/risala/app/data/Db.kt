@@ -79,6 +79,8 @@ data class Sched(@PrimaryKey(autoGenerate = true) val id: Long = 0, val address:
 @Entity(tableName = "vault_msg", indices = [Index("hash", "date")])
 data class VaultMsg(@PrimaryKey(autoGenerate = true) val id: Long = 0, val hash: String, val keyId: Long, val date: Long, val mine: Boolean, val read: Boolean, val status: Int, val data: ByteArray)
 
+/** Just enough of an indexed message to see whether the phone still has the same one. */
+data class Known(val provId: Long, val date: Long, val read: Boolean)
 data class CatCount(val cat: Int, val n: Int)
 data class IdProv(val id: Long, val provId: Long, val mms: Boolean, val threadId: Long)
 data class MonthCount(val m: String, val n: Int)
@@ -136,7 +138,10 @@ interface MsgDao {
     @Query("SELECT DISTINCT threadId FROM msg WHERE `key` = :key") suspend fun threadsOf(key: String): List<Long>
     @Query("SELECT DISTINCT threadId FROM msg WHERE `key` IN (:keys)") suspend fun threadsOfAll(keys: List<String>): List<Long>
     @Query("SELECT DISTINCT `key` FROM msg WHERE cat != 0 AND mine = 0") suspend fun keysNotPersonal(): List<String>
-    @Query("SELECT provId FROM msg WHERE mms = :mms") suspend fun provIds(mms: Boolean): List<Long>
+    @Query("SELECT provId, date, read FROM msg WHERE mms = :mms") suspend fun known(mms: Boolean): List<Known>
+    @Query("SELECT DISTINCT threadId FROM msg WHERE mms = :mms AND provId IN (:ids)") suspend fun threadsOfProv(mms: Boolean, ids: List<Long>): List<Long>
+    @Query("DELETE FROM msg WHERE mms = :mms AND provId IN (:ids)") suspend fun deleteProv(mms: Boolean, ids: List<Long>)
+    @Query("UPDATE msg SET read = 1 WHERE mms = 0 AND provId IN (:ids)") suspend fun markProvRead(ids: List<Long>)
     @Query("SELECT DISTINCT `key` FROM msg WHERE mine = 1") suspend fun repliedKeys(): List<String>
     @Query("SELECT COUNT(*) FROM msg") suspend fun total(): Int
     @Query("SELECT * FROM msg WHERE `key` = :key AND body = :body AND ABS(date - :date) < 2000 LIMIT 1") suspend fun same(key: String, body: String, date: Long): Msg?
