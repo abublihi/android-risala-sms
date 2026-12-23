@@ -81,7 +81,7 @@ fun TabFrame(vm: AppVm, title: String, sub: String?, hint: String, scope: String
     // A list at its top stays there when something new comes above.
     var last by remember { mutableStateOf(top) }
     LaunchedEffect(top) {
-        if (top != last && (last == null || state.firstVisibleItemIndex <= 2) && !state.isScrollInProgress) state.scrollToItem(0)
+        if (top != last && (last == null || state.firstVisibleItemIndex <= 2) && !state.isScrollInProgress) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { state.scrollToItem(0) }
         last = top
     }
     Column(Modifier.fillMaxSize()) {

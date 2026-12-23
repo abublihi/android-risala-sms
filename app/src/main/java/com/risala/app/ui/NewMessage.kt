@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
@@ -189,8 +190,9 @@ fun SimIcon(s: com.risala.app.sms.Sim, tint: androidx.compose.ui.graphics.Color)
 @Composable
 private fun SimRow(sims: List<com.risala.app.sms.Sim>, chosen: Int, onPick: (Int) -> Unit) {
     val l = LocalLang.current; val cs = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 16.dp, top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Label(l.t("Send from", "أرسل من"))
+    androidx.compose.foundation.layout.BoxWithConstraints { val tight = maxWidth < 340.dp * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+    Row(Modifier.fillMaxWidth().padding(start = if (tight) 16.dp else 22.dp, end = 16.dp, top = 6.dp, bottom = 4.dp).semantics { contentDescription = l.t("Send from", "أرسل من") }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (!tight) Label(l.t("Send from", "أرسل من"))
         Row(Modifier.weight(1f).clip(RoundedCornerShape(24.dp)).background(cs.surfaceContainerHighest).padding(4.dp)) {
             sims.forEach { s ->
                 val on = s.id == chosen; val c = if (on) cs.onSurface else cs.onSurfaceVariant
@@ -204,5 +206,5 @@ private fun SimRow(sims: List<com.risala.app.sms.Sim>, chosen: Int, onPick: (Int
                 }
             }
         }
-    }
+    } }
 }

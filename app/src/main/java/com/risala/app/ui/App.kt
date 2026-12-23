@@ -144,7 +144,18 @@ private fun Root(vm: AppVm) {
         val laptopChat = foldY != null && vm.stack.lastOrNull()?.kind.let { it == Page.Kind.THREAD || it == Page.Kind.PRIVATE_THREAD }
         val wide = !laptopChat && (maxWidth >= 600.dp || (foldX != null && maxWidth >= 480.dp))
         val space = Space(wide, maxHeight < 480.dp, foldX, foldY)
-        val holder = rememberSaveableStateHolder(); val full = maxWidth; val fullPx = constraints.maxWidth
+        val holder = rememberSaveableStateHolder()
+        // A page keeps all it holds (text not sent yet, a search, its place in a list) when the phone is opened or
+        // folded and the page moves between the one-column and the two-column layout.
+        val moving = remember { HashMap<String, @Composable (Page) -> Unit>() }
+        val page: @Composable (Page) -> Unit = { p ->
+            val key = p.toString()
+            moving.getOrPut(key) { androidx.compose.runtime.movableContentOf { q: Page -> holder.SaveableStateProvider(key) { PageView(vm, q) } } }(p)
+        }
+        val tabs = remember { Tab.entries.associateWith { t -> androidx.compose.runtime.movableContentOf { holder.SaveableStateProvider("tab$t") { TabView(vm, t) } } } }
+        val tabView: @Composable (Tab) -> Unit = { t -> tabs.getValue(t)() }
+        LaunchedEffect(vm.stack.size) { val open = vm.stack.map { it.toString() }.toSet(); if (moving.size > 12) moving.keys.retainAll(open) }
+        val full = maxWidth; val fullPx = constraints.maxWidth
         CompositionLocalProvider(LocalSpace provides space) {
             if (!wide) {
                 val top = vm.stack.lastOrNull()
@@ -156,8 +167,8 @@ private fun Root(vm: AppVm) {
                     },
                 ) { p ->
                     Box(Modifier.fillMaxSize().background(cs.background).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-                        if (p != null) holder.SaveableStateProvider(p.toString()) { PageView(vm, p) }
-                        else Tabs(vm, holder)
+                        if (p != null) page(p)
+                        else Tabs(vm, tabView)
                     }
                 }
             } else Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
@@ -170,8 +181,7 @@ private fun Root(vm: AppVm) {
                 val side = vm.stack.lastOrNull()?.takeIf { !it.kind.list } ?: vm.stack.lastOrNull { !it.kind.list }?.takeIf { p -> vm.stack.indexOf(p) > vm.stack.indexOfLast { it.kind.list } }
                 Box(Modifier.width(listWidth.coerceAtLeast(200.dp)).fillMaxHeight()) {
                     CompositionLocalProvider(LocalBarInset provides WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp) {
-                        if (list != null) holder.SaveableStateProvider(list.toString()) { PageView(vm, list) }
-                        else holder.SaveableStateProvider("tab" + vm.tab) { TabView(vm, vm.tab) }
+                        if (list != null) page(list) else tabView(vm.tab)
                     }
                 }
                 Box(Modifier.width(gap.coerceAtLeast(1.dp)).fillMaxHeight().background(if (gap > 1.dp) cs.background else cs.outlineVariant))
@@ -179,7 +189,7 @@ private fun Root(vm: AppVm) {
                     AnimatedContent(side, label = "side", transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) }) { p ->
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                             if (p == null) SidePlaceholder(vm.tab)
-                            else Box(Modifier.widthIn(max = 720.dp).fillMaxSize()) { holder.SaveableStateProvider(p.toString()) { PageView(vm, p) } }
+                            else Box(Modifier.widthIn(max = 720.dp).fillMaxSize()) { page(p) }
                         }
                     }
                 }
@@ -195,7 +205,7 @@ private fun SidePlaceholder(t: Tab) {
 }
 
 @Composable
-private fun Tabs(vm: AppVm, holder: androidx.compose.runtime.saveable.SaveableStateHolder) {
+private fun Tabs(vm: AppVm, tabView: @Composable (Tab) -> Unit) {
     val cs = MaterialTheme.colorScheme; val low = LocalSpace.current.low
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val barHeight = 64.dp
@@ -203,7 +213,7 @@ private fun Tabs(vm: AppVm, holder: androidx.compose.runtime.saveable.SaveableSt
     Box(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalBarInset provides inset) {
             AnimatedContent(vm.tab, label = "tab", transitionSpec = { (fadeIn(tween(210, delayMillis = 60)) + slideInVertically(tween(210, delayMillis = 60)) { 24 }) togetherWith fadeOut(tween(90)) }) { t ->
-                holder.SaveableStateProvider("tab$t") { TabView(vm, t) }
+                tabView(t)
             }
         }
         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(inset + 8.dp).background(Brush.verticalGradient(0f to cs.background.copy(alpha = 0f), 0.45f to cs.background.copy(alpha = 0.85f), 1f to cs.background)))

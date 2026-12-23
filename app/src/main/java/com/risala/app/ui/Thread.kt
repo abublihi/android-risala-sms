@@ -145,7 +145,7 @@ fun ThreadPage(vm: AppVm, thread: Long, address: String, jump: Long) {
 
     DisposableEffect(thread) { Visible.thread = thread; Notifier.clear(ctx, thread); onDispose { if (Visible.thread == thread) Visible.thread = null } }
     LaunchedEffect(thread, rows.itemCount) { st.markRead(thread) }
-    suspend fun goTo(id: Long) { val m = st.dao.get(id) ?: return; list.scrollToItem(st.dao.positionOf(thread, m.date, m.id)) }
+    suspend fun goTo(id: Long) { val m = st.dao.get(id) ?: return; val i = st.dao.positionOf(thread, m.date, m.id); withContext(Dispatchers.Main.immediate) { list.scrollToItem(i) } }
     LaunchedEffect(jump) { if (jump > 0) goTo(jump) }
     LaunchedEffect(q, finding) {
         hits = if (finding) Norm.query(q)?.let { st.dao.findIn(thread, it) } ?: emptyList() else emptyList(); at = 0
@@ -156,7 +156,8 @@ fun ThreadPage(vm: AppVm, thread: Long, address: String, jump: Long) {
 
     val head: @Composable () -> Unit = {
         if (finding) FindBar(address, q, { q = it }) { finding = false; q = "" }
-        else Row(Modifier.fillMaxWidth().padding(start = if (space.wide) 16.dp else 8.dp, end = 12.dp, top = if (space.low) 4.dp else 8.dp, bottom = if (space.low) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        else androidx.compose.foundation.layout.BoxWithConstraints { val tight = maxWidth < 340.dp * LocalDensity.current.fontScale.coerceAtLeast(1f) // no room: calling moves to the menu
+        Row(Modifier.fillMaxWidth().padding(start = if (space.wide) 16.dp else 8.dp, end = 12.dp, top = if (space.low) 4.dp else 8.dp, bottom = if (space.low) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!space.wide || vm.stack.size > 1) BackButton({ vm.back() })
             Avatar(address, if (space.low) 34.dp else 42.dp)
             Column(Modifier.weight(1f)) {
@@ -166,9 +167,9 @@ fun ThreadPage(vm: AppVm, thread: Long, address: String, jump: Long) {
                 if (known && !space.low) FitText("\u2066$address\u2069", fontSize = 12.5.sp, minSize = 6.5.sp, color = cs.onSurfaceVariant)
             }
             IconTileButton(Ic.search, l.t("Search this chat", "بحث في المحادثة")) { finding = true }
-            if (canReply(address) && !space.low) IconTileButton(Ic.phone, l.t("Call", "اتصال")) { runCatching { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(address.substringBefore(", "))))) } }
+            if (canReply(address) && !space.low && !tight) IconTileButton(Ic.phone, l.t("Call", "اتصال")) { runCatching { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(address.substringBefore(", "))))) } }
             IconTileButton(Ic.more, l.t("More", "المزيد")) { menu = true }
-        }
+        } }
         Box(Modifier.fillMaxWidth().height(1.dp).background(cs.outlineVariant))
     }
     val messages: @Composable (Modifier) -> Unit = { mod ->
@@ -458,6 +459,7 @@ fun ThreadMenu(vm: AppVm, thread: Long, address: String, here: Cat?, onClose: ()
             0 -> {
                 Text(nameOf(address), Modifier.padding(horizontal = 6.dp).padding(bottom = 10.dp), fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 DCard {
+                    if (canReply(address)) MenuRow(Ic.phone, l.t("Call", "اتصال")) { runCatching { ctx.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + Uri.encode(address.substringBefore(", "))))) }; onClose() }
                     MenuRow(Ic.layers, l.t("Move to another tab", "نقل إلى تبويب آخر")) { step = 1 }
                     if (st.contacts.find(address) == null && canReply(address)) MenuRow(Ic.user, l.t("Add to contacts", "إضافة إلى جهات الاتصال")) { runCatching { ctx.startActivity(Intent(Intent.ACTION_INSERT_OR_EDIT).setType("vnd.android.cursor.item/contact").putExtra("phone", address)) }; onClose() }
                     if (s.privateOn) MenuRow(Ic.lock, l.t("Move to Private", "نقل إلى الخاصة")) { st.launch { st.makePrivate(thread) }; vm.toast = l.t("Moved to Private", "نُقلت إلى الخاصة"); vm.stack.removeAll { it.id == thread }; onClose() }

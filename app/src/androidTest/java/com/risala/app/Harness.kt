@@ -85,6 +85,7 @@ class Harness(val rule: ComposeTestRule, folder: String) {
     fun desc(d: String) = find({ rule.onAllNodesWithContentDescription(d) }, false)
     fun text(t: String, sub: Boolean = false) = find({ rule.onAllNodesWithText(t, substring = sub) }, false)
     fun hold(t: String, sub: Boolean = false) = find({ rule.onAllNodesWithText(t, substring = sub) }, true)
+    fun has(d: String) = rule.onAllNodesWithContentDescription(d).fetchSemanticsNodes().isNotEmpty()
     fun shows(t: String, sub: Boolean = true) = rule.onAllNodesWithText(t, substring = sub).fetchSemanticsNodes().isNotEmpty()
 
     fun finish() {
