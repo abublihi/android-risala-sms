@@ -93,7 +93,8 @@ object LayoutCheck {
         if (r - l < 4 || b - t < 8) return 21f
         val counts = HashMap<Int, Int>()
         for (y in t..b step 2) for (x in l..r) { val p = bmp.getPixel(x, y); counts[p] = (counts[p] ?: 0) + 1 }
-        fun lum(p: Int): Float { fun c(v: Int) = (v / 255f).let { if (it <= 0.03928f) it / 12.92f else Math.pow(((it + 0.055) / 1.055), 2.4).toFloat() }; return 0.2126f * c((p shr 16) and 255) + 0.7152f * c((p shr 8) and 255) + 0.0722f * c(p and 255) }
+        fun part(v: Int): Double { val x = v / 255.0; return if (x < 0.04) x / 12.92 else Math.pow((x + 0.055) / 1.055, 2.4) }
+        fun lum(p: Int): Float = (0.2126 * part((p shr 16) and 255) + 0.7152 * part((p shr 8) and 255) + 0.0722 * part(p and 255)).toFloat()
         val bg = lum(counts.maxByOrNull { it.value }!!.key)
         return counts.keys.maxOf { val o = lum(it); (max(bg, o) + 0.05f) / (min(bg, o) + 0.05f) }
     }
