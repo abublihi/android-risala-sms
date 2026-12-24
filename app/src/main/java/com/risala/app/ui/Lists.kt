@@ -117,7 +117,7 @@ private fun ScheduledSheet(vm: AppVm, s: com.risala.app.data.Sched, onClose: () 
         Text(l.dayLabel(Lang.at(s.at).toLocalDate()) + " · " + l.time(s.at), Modifier.padding(horizontal = 6.dp), fontSize = 14.sp, lineHeight = 21.sp, color = cs.onSurfaceVariant)
         Text(s.body.ifBlank { l.t("Picture", "صورة") }, Modifier.padding(horizontal = 6.dp, vertical = 12.dp), fontSize = 16.sp, lineHeight = 26.sp)
         DCard {
-            MenuRow(Ic.up, l.t("Send it now", "إرسال الآن")) { st.launch { com.risala.app.sms.Sender.sendNow(st, s) }; onClose() }
+            MenuRow(Ic.send, l.t("Send it now", "إرسال الآن")) { st.launch { com.risala.app.sms.Sender.sendNow(st, s) }; onClose() }
             MenuRow(Ic.trash, l.t("Cancel it", "إلغاء الرسالة"), true) { st.launch { com.risala.app.sms.Sender.cancel(st, s) }; vm.toast = l.t("Cancelled", "أُلغيت"); onClose() }
         }
     }
@@ -274,7 +274,7 @@ fun CodesTab(vm: AppVm) {
         items((rows.itemCount - from).coerceAtLeast(0), { i -> rows.peek(i + from)?.id ?: ("c$i" as Any) }) { k ->
             val i = k + from; val m = rows[i] ?: return@items
             val open = m.id in shown
-            val left = if (s.codesAuto && m.fresh && m.sure && !m.star) ((m.date + s.codesHours * Store.HOUR - System.currentTimeMillis()) / Store.HOUR).toInt() else -1
+            val left = if (s.codesAuto && m.fresh && m.sure && !m.star && m.date >= s.codesSince) ((m.date + s.codesHours * Store.HOUR - System.currentTimeMillis()) / Store.HOUR).toInt() else -1
             val note = when {
                 open -> m.body
                 m.star -> l.t("Kept", "محفوظ")

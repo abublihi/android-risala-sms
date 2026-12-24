@@ -36,6 +36,10 @@ class Walk {
             com.risala.app.sms.Sender.fake = listOf(com.risala.app.sms.Sim(1, 1, if (lang == 1) "موبايلي" else "Mobily"), com.risala.app.sms.Sim(2, 2, "STC"))
             h.step("$p-00-start") {}
             h.step("$p-00-start-dates") { h.text(if (lang == 1) "التالي" else "Next") }
+            h.step("$p-00-start-clean") { h.text(if (lang == 1) "التالي" else "Next") }
+            h.ok("nothing is deleted by itself unless asked", !st.prefs.now.codesAuto && !st.prefs.now.adsAuto)
+            h.step("$p-00-start-clean-on") { h.text(if (lang == 1) "رموز التحقق" else "Codes"); h.text(if (lang == 1) "الإعلانات" else "Ads") }
+            h.ok("the user turns both on", st.prefs.now.codesAuto && st.prefs.now.adsAuto); st.prefs.set { it.copy(codesAuto = false, adsAuto = false) }
             st.prefs.set { it.copy(onboarded = true) }
             fun page(name: String, x: Page?, tab: Tab = Tab.CHATS) = h.step("$p-$name") { h.vm { v -> v.tab = tab; v.stack.clear(); if (x != null) v.stack.add(x) } }
             fun scrolled(name: String) = h.step("$p-$name") { rule.onAllNodes(isRoot())[0].performTouchInput { swipeUp(height * 0.75f, height * 0.2f, 500) } }

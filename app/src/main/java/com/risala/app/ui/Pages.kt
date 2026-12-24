@@ -3,10 +3,8 @@ package com.risala.app.ui
 import android.Manifest
 import android.app.Activity
 import android.app.KeyguardManager
-import android.app.role.RoleManager
 import android.content.Intent
 import android.os.Build
-import android.provider.Telephony
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.biometric.BiometricManager
@@ -36,6 +34,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -220,10 +219,7 @@ fun SettingsPage(vm: AppVm) {
     val secured = secure()
     PageFrame(vm, l.t("Settings", "الإعدادات")) {
         Section(l.t("Automatic deletion", "الحذف التلقائي")) {
-            DSwitchRow(null, l.t("Delete codes", "حذف الرموز"), l.t("This long after they arrive", "بعد وصولها بـ"), s.codesAuto, leading = { IconTile(Ic.key, t.goldC, t.gold) }) { v -> set { it.copy(codesAuto = v) } }
-            if (s.codesAuto) Seg(listOf(l.t("An hour", "ساعة"), l.t("24 hours", "٢٤ ساعة"), l.t("A week", "أسبوع")), when (s.codesHours) { 1 -> 0; 24 -> 1; else -> 2 }, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) { i -> set { it.copy(codesHours = listOf(1, 24, 168)[i]) } }
-            DSwitchRow(null, l.t("Delete ads", "حذف الإعلانات"), l.t("This long after they arrive", "بعد وصولها بـ"), s.adsAuto, leading = { IconTile(Ic.horn, t.roseC, t.rose) }) { v -> set { it.copy(adsAuto = v) } }
-            if (s.adsAuto) Seg(listOf(l.t("A day", "يوم"), l.t("7 days", "٧ أيام"), l.t("30 days", "٣٠ يومًا")), when (s.adsDays) { 1 -> 0; 7 -> 1; else -> 2 }, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) { i -> set { it.copy(adsDays = listOf(1, 7, 30)[i]) } }
+            AutoDelete(l.t("Delete codes", "حذف الرموز"), l.t("Delete ads", "حذف الإعلانات"))
             DRow(Ic.broom, l.t("Clean old messages", "تنظيف الرسائل القديمة"), l.t("Check them and delete", "راجعها واحذفها دفعة واحدة"), chevron = true, onClick = { vm.open(Page(Page.Kind.CLEAN), space.wide) })
         }
         Section(l.t("Help and features", "المساعدة والمزايا")) {
@@ -294,7 +290,7 @@ fun GuidePage(vm: AppVm) {
         }
         Section(l.t("Keeping order", "ترتيب الرسائل")) {
             item(2, Ic.layers, l.t("How messages are sorted", "كيف تُرتّب الرسائل"), l.t("On your phone, without internet", "داخل هاتفك وبلا إنترنت"), l.t("Contacts always go to Chats. Other messages go to Services, Codes or Ads by who sent them and what they say. If one is in the wrong place, press and hold it, choose «Move to another tab», and the app remembers that sender.", "جهات اتصالك تذهب إلى المحادثات دائمًا. وغيرها يذهب إلى الخدمات أو الرموز أو الإعلانات حسب المرسل ونص الرسالة. إذا وجدت رسالة في غير مكانها، اضغط عليها مطولًا ثم «نقل إلى تبويب آخر»، ويتذكر التطبيق هذا المرسل."))
-            item(3, Ic.clock, l.t("Automatic deletion", "الحذف التلقائي"), l.t("Codes and ads only", "للرموز والإعلانات فقط"), l.t("New codes and ads are deleted after the time you set. Star a message to keep it. Messages from before you installed the app are never deleted by themselves.", "تُحذف الرموز والإعلانات الجديدة بعد المدة التي تحددها. ميّز الرسالة بنجمة لتبقى. أما الرسائل التي وصلت قبل تثبيت التطبيق فلا تُحذف وحدها أبدًا."))
+            item(3, Ic.clock, l.t("Automatic deletion", "الحذف التلقائي"), l.t("Codes and ads only", "للرموز والإعلانات فقط"), l.t("Off until you turn it on in Settings. Then new codes and ads are deleted after the time you set. Star a message to keep it. Messages that arrived before you turned it on are never deleted by themselves.", "مطفأ حتى تشغّله من الإعدادات. بعدها تُحذف الرموز والإعلانات الجديدة بعد المدة التي تحددها. ميّز الرسالة بنجمة لتبقى. أما الرسائل التي وصلت قبل تشغيله فلا تُحذف وحدها أبدًا."))
             item(4, Ic.broom, l.t("Cleaning old messages", "تنظيف القديم"), l.t("Choose what goes and what stays", "اختر ما يُحذف وما يبقى"), l.t("The app gathers old codes and ads, all selected. Take out what you want to keep, then delete the rest at once.", "يجمع التطبيق الرموز والإعلانات القديمة محددة كلها. ألغِ تحديد ما تريد إبقاءه، ثم احذف الباقي دفعة واحدة."), go = l.t("Open clean-up", "افتح التنظيف"), page = Page(Page.Kind.CLEAN))
         }
         Section(l.t("Safety", "الأمان")) {
@@ -365,21 +361,31 @@ fun PrivacyPage(vm: AppVm) {
 fun Onboarding(vm: AppVm) {
     val l = LocalLang.current; val cs = MaterialTheme.colorScheme; val st = LocalStore.current; val ctx = LocalContext.current; val scope = rememberCoroutineScope()
     var tick by remember { mutableStateOf(0) }; var step by rememberSaveable { mutableStateOf(1) }
-    if (step == 2) { DateStep(vm, { step = 1 }) { st.prefs.set { it.copy(onboarded = true) }; CleanJob.plan(ctx); vm.stack.clear(); scope.launch { st.contacts.load() }; vm.resync() }; return }
-    val role = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { tick++ }
-    val perms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { tick++ }
+    /** Which permission the phone is asking about; -1 when none. */
+    var asking by rememberSaveable { mutableStateOf(-1) }
+    if (step == 2) { DateStep({ step = 1 }) { step = 3 }; return }
+    if (step == 3) { CleanStep({ step = 2 }) { st.prefs.set { it.copy(onboarded = true) }; CleanJob.plan(ctx); vm.stack.clear(); scope.launch { st.contacts.load() }; vm.resync() }; return }
+    val then = remember { mutableStateOf<(Int) -> Unit>({}) }
+    val role = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { tick++; then.value(asking + 1) }
+    val perms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { tick++; then.value(asking + 1) }
     val isDefault = remember(tick) { st.isDefault }; val people = remember(tick) { st.has(Manifest.permission.READ_CONTACTS) }
     val notes = remember(tick) { Build.VERSION.SDK_INT < 33 || st.has(Manifest.permission.POST_NOTIFICATIONS) }
-    LaunchedEffect(isDefault) { if (isDefault && !st.has(Manifest.permission.READ_PHONE_STATE)) perms.launch(arrayOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS)) }
-    fun askRole() { runCatching {
-        if (Build.VERSION.SDK_INT >= 29) role.launch(ctx.getSystemService(RoleManager::class.java).createRequestRoleIntent(RoleManager.ROLE_SMS))
-        else role.launch(Intent(Telephony.Sms.Intents.ACTION_CHANGE_DEFAULT).putExtra(Telephony.Sms.Intents.EXTRA_PACKAGE_NAME, ctx.packageName))
-    } }
-    fun finish(p: Page? = null) { st.prefs.set { it.copy(onboarded = true) }; CleanJob.plan(ctx); vm.stack.clear(); if (p != null) vm.stack.add(p); scope.launch { st.contacts.load() }; vm.resync() }
-    @Composable fun Allow(done: Boolean, main: Boolean, onClick: () -> Unit) {
-        if (done) Icon(Ic.check, l.t("Done", "تم"), Modifier.padding(horizontal = 10.dp).size(24.dp), tint = cs.primary)
-        else Box(Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).background(if (main) cs.primary else cs.surfaceVariant).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 18.dp, vertical = 9.dp), contentAlignment = Alignment.Center) { Text(l.t("Allow", "السماح"), fontSize = 14.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold, color = if (main) cs.onPrimary else cs.onSurface, maxLines = 1) }
+    // «Next» asks for one permission after another. What is already allowed is passed over, and a «no» goes on just like a «yes».
+    fun ask(from: Int) {
+        for (i in from..3) {
+            asking = i
+            val sent = when (i) {
+                0 -> !st.isDefault && runCatching { role.launch(roleIntent(ctx)) }.isSuccess
+                1 -> st.isDefault && !st.has(Manifest.permission.READ_PHONE_STATE) && runCatching { perms.launch(arrayOf(Manifest.permission.READ_PHONE_STATE, Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS)) }.isSuccess
+                2 -> !st.has(Manifest.permission.READ_CONTACTS) && runCatching { perms.launch(arrayOf(Manifest.permission.READ_CONTACTS)) }.isSuccess
+                else -> Build.VERSION.SDK_INT >= 33 && !st.has(Manifest.permission.POST_NOTIFICATIONS) && runCatching { perms.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS)) }.isSuccess
+            }
+            if (sent) return
+        }
+        asking = -1; vm.isDefault = st.isDefault; step = 2
     }
+    then.value = ::ask
+    @Composable fun Done(done: Boolean) { if (done) Icon(Ic.check, l.t("Allowed", "مسموح"), Modifier.padding(horizontal = 10.dp).size(24.dp), tint = cs.primary) }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
         val low = maxHeight < 480.dp; val wide = maxWidth >= 600.dp
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -395,17 +401,16 @@ fun Onboarding(vm: AppVm) {
             Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 16.dp).padding(top = if (low) 28.dp else 14.dp, bottom = 16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Column(Modifier.padding(horizontal = 4.dp)) {
                     FitText(l.t("Welcome to Risala", "مرحبًا بك في رسالة"), fontSize = 36.sp, minSize = 22.sp, fontWeight = FontWeight.Bold, fontFamily = Amiri, color = cs.primary)
-                    Text(l.t("Messages in order, easy to find, and old codes and ads leave by themselves.", "رسائلك مرتبة، والبحث فيها أسهل، والقديم يُحذف وحده."), fontSize = 15.sp, lineHeight = 25.sp, color = cs.onSurfaceVariant)
+                    Text(l.t("Messages in order, easy to find, and everything stays on your phone.", "رسائلك مرتبة، والبحث فيها أسهل، وكل شيء يبقى في هاتفك."), fontSize = 15.sp, lineHeight = 25.sp, color = cs.onSurfaceVariant)
                 }
-                Section(l.t("Before you start", "قبل أن تبدأ")) {
-                    DRow(Ic.chat, l.t("Main messaging app", "تطبيق الرسائل الأساسي"), l.t("To receive and send your texts", "ليستقبل رسائلك ويرسلها")) { Allow(isDefault, true) { askRole() } }
-                    DRow(Ic.users, l.t("Contacts", "جهات الاتصال"), l.t("To show names and pictures", "لعرض الأسماء والصور")) { Allow(people, isDefault) { perms.launch(arrayOf(Manifest.permission.READ_CONTACTS)) } }
-                    DRow(Ic.bell, l.t("Notifications", "الإشعارات"), l.t("To know when a message arrives", "لتعرف بوصول رسالة")) { Allow(notes, false) { if (Build.VERSION.SDK_INT >= 33) perms.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS)) } }
+                Section(l.t("«Next» asks you for", "عند ضغط «التالي» يسألك الهاتف عن")) {
+                    DRow(Ic.chat, l.t("Main messaging app", "تطبيق الرسائل الأساسي"), l.t("To receive and send your texts", "ليستقبل رسائلك ويرسلها")) { Done(isDefault) }
+                    DRow(Ic.users, l.t("Contacts", "جهات الاتصال"), l.t("To show names and pictures", "لعرض الأسماء والصور")) { Done(people) }
+                    DRow(Ic.bell, l.t("Notifications", "الإشعارات"), l.t("To know when a message arrives", "لتعرف بوصول رسالة")) { Done(notes) }
                 }
                 Dots(1)
-                BigButton(l.t("Next", "التالي"), Modifier.fillMaxWidth(), enabled = isDefault) { step = 2 }
-                if (!isDefault) Text(l.t("Allow the first item to start.", "اسمح بالخيار الأول لتبدأ."), Modifier.fillMaxWidth(), fontSize = 13.sp, lineHeight = 20.sp, color = cs.onSurfaceVariant, textAlign = TextAlign.Center)
-                else Box(Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).clickable(role = Role.Button) { finish(Page(Page.Kind.GUIDE)) }, contentAlignment = Alignment.Center) { Text(l.t("See what it can do", "تعرّف على المزايا"), fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold, color = cs.primary) }
+                BigButton(l.t("Next", "التالي"), Modifier.fillMaxWidth()) { ask(0) }
+                Text(l.t("Say yes or no, you go on either way.", "وافق أو ارفض، تكمل في الحالتين."), Modifier.fillMaxWidth(), fontSize = 13.5.sp, lineHeight = 21.sp, color = cs.onSurfaceVariant, textAlign = TextAlign.Center)
             }
         }
     }
@@ -414,14 +419,14 @@ fun Onboarding(vm: AppVm) {
 @Composable
 private fun Dots(at: Int) {
     val l = LocalLang.current; val cs = MaterialTheme.colorScheme
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp).semantics { contentDescription = l.t("Step $at of 2", "الخطوة ${l.num(at)} من ${l.num(2)}") }, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-        for (i in 1..2) Box(Modifier.size(if (i == at) 24.dp else 8.dp, 8.dp).clip(CircleShape).background(if (i == at) cs.primary else cs.outlineVariant))
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp).semantics { contentDescription = l.t("Step $at of 3", "الخطوة ${l.num(at)} من ${l.num(3)}") }, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+        for (i in 1..3) Box(Modifier.size(if (i == at) 24.dp else 8.dp, 8.dp).clip(CircleShape).background(if (i == at) cs.primary else cs.outlineVariant))
     }
 }
 
 /** How dates look in the lists and in chats, shown at once on the picture above. */
 @Composable
-private fun DateStep(vm: AppVm, onBack: () -> Unit, onDone: () -> Unit) {
+private fun DateStep(onBack: () -> Unit, onDone: () -> Unit) {
     val l = LocalLang.current; val cs = MaterialTheme.colorScheme; val st = LocalStore.current; val s = LocalSettings.current; val today = LocalDate.now()
     androidx.activity.compose.BackHandler { onBack() }
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -453,8 +458,39 @@ private fun DateStep(vm: AppVm, onBack: () -> Unit, onDone: () -> Unit) {
                     }
                 }
                 Dots(2)
-                BigButton(l.t("Start", "ابدأ"), Modifier.fillMaxWidth()) { onDone() }
+                BigButton(l.t("Next", "التالي"), Modifier.fillMaxWidth()) { onDone() }
             }
         }
     }
+}
+
+/** Automatic deletion is off, and only this choice (or the same one in Settings) turns it on. */
+@Composable
+private fun CleanStep(onBack: () -> Unit, onDone: () -> Unit) {
+    val l = LocalLang.current; val cs = MaterialTheme.colorScheme
+    androidx.activity.compose.BackHandler { onBack() }
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp).navigationBarsPadding(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Box(Modifier.offset(x = (-8).dp)) { BackButton(onBack) }
+            Column(Modifier.padding(horizontal = 4.dp)) {
+                FitText(l.t("Delete old ones for you?", "نحذف القديم بدلًا عنك؟"), fontSize = 36.sp, minSize = 20.sp, fontWeight = FontWeight.Bold, fontFamily = Amiri, color = cs.primary)
+                Text(l.t("Off now. Nothing is deleted unless you turn it on, and you can change it any time in Settings.", "مطفأ الآن، ولن يُحذف شيء إلا إذا شغّلته. تغيّره متى شئت من الإعدادات."), fontSize = 15.sp, lineHeight = 25.sp, color = cs.onSurfaceVariant)
+            }
+            Section(null) { AutoDelete(l.t("Codes", "رموز التحقق"), l.t("Ads", "الإعلانات")) }
+            Note(Ic.info, l.t("Only messages that arrive from now on. The ones you have, and starred ones, are not touched.", "يشمل الرسائل الجديدة فقط. رسائلك الحالية والمميزة بنجمة لا تتأثر."))
+            Dots(3)
+            BigButton(l.t("Start", "ابدأ"), Modifier.fillMaxWidth()) { onDone() }
+        }
+    }
+}
+
+/** The two switches of automatic deletion, each with its time when it is on. */
+@Composable
+private fun AutoDelete(codes: String, ads: String) {
+    val l = LocalLang.current; val t = tones(); val st = LocalStore.current; val s = LocalSettings.current
+    val after = l.t("Some time after they arrive", "بعد مدة من وصولها")
+    DSwitchRow(null, codes, after, s.codesAuto, leading = { IconTile(Ic.key, t.goldC, t.gold) }) { v -> st.prefs.set { it.copy(codesAuto = v) } }
+    if (s.codesAuto) Seg(listOf(l.t("An hour", "ساعة"), l.t("24 hours", "٢٤ ساعة"), l.t("A week", "أسبوع")), when (s.codesHours) { 1 -> 0; 24 -> 1; else -> 2 }, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) { i -> st.prefs.set { it.copy(codesHours = listOf(1, 24, 168)[i]) } }
+    DSwitchRow(null, ads, after, s.adsAuto, leading = { IconTile(Ic.horn, t.roseC, t.rose) }) { v -> st.prefs.set { it.copy(adsAuto = v) } }
+    if (s.adsAuto) Seg(listOf(l.t("A day", "يوم"), l.t("7 days", "٧ أيام"), l.t("30 days", "٣٠ يومًا")), when (s.adsDays) { 1 -> 0; 7 -> 1; else -> 2 }, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) { i -> st.prefs.set { it.copy(adsDays = listOf(1, 7, 30)[i]) } }
 }

@@ -209,8 +209,20 @@ class Bare {
         st.prefs.set { it.copy(onboarded = false, language = 1, theme = 1) }
         h.ok("the app is not the main one", !st.isDefault)
         h.scenario = ActivityScenario.launch(MainActivity::class.java)
-        h.step("01-first-run") { h.until("the start") { h.shows("السماح") } }
-        h.step("02-cannot-skip", false) { h.text("التالي"); h.ok("it does not go on before it is the main app", !st.prefs.now.onboarded && !h.shows("كيف تحب التاريخ؟")) }
+        h.step("01-first-run") { h.until("the start") { h.shows("مرحبًا بك في رسالة") } }
+        val dev = androidx.test.uiautomator.UiDevice.getInstance(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation())
+        fun button(vararg ids: String) = ids.firstNotNullOfOrNull { dev.findObject(androidx.test.uiautomator.By.res(java.util.regex.Pattern.compile(".*:id/$it"))) }
+        // The phone asks for one thing after another; the answer is «no» every time.
+        h.text("التالي"); var asked = 0; val end = System.currentTimeMillis() + 60_000
+        while (System.currentTimeMillis() < end && !runCatching { h.shows("كيف تحب التاريخ؟") }.getOrDefault(false)) {
+            val no = button("permission_deny_button", "permission_deny_and_dont_ask_again_button", "button2")
+            if (no != null) { runCatching { no.click(); asked++ }; Thread.sleep(900) } else Thread.sleep(300)
+        }
+        h.ok("the phone asked one thing after another", asked >= 2, asked)
+        h.step("02-refused-goes-on") { h.until("the next step") { h.shows("كيف تحب التاريخ؟") } }
+        h.step("02-clean") { h.text("التالي"); h.until("the last step") { h.shows("نحذف القديم بدلًا عنك؟") } }
+        h.step("02-started") { h.text("ابدأ"); h.until("the app") { st.prefs.now.onboarded } }
+        h.ok("still not the main one, and nothing deletes itself", !st.isDefault && !st.prefs.now.codesAuto && !st.prefs.now.adsAuto)
         st.prefs.set { it.copy(onboarded = true) }
         for (t in Tab.entries.filter { it != Tab.PRIVATE }) h.step("03-not-main-" + t.name.lowercase()) { h.vm { it.resumed(); it.pick(t) } }
         h.ok("it says that another app receives the messages", h.shows("تطبيق آخر يستقبل رسائلك"))
