@@ -16,9 +16,10 @@ data class Settings(
     /** 0 as the phone, 1 light, 2 dark */
     val theme: Int = 0,
     val photos: Boolean = true,
-    val codesAuto: Boolean = true,
+    /** Automatic deletion is off until the user turns it on, and never reaches back before that moment. */
+    val codesAuto: Boolean = false,
     val codesHours: Int = 24,
-    val adsAuto: Boolean = true,
+    val adsAuto: Boolean = false,
     val adsDays: Int = 7,
     /** Lock screen: 0 name only, 1 name and text, 2 nothing */
     val lockScreen: Int = 0,
@@ -26,6 +27,8 @@ data class Settings(
     val noShots: Boolean = false,
     val privateOn: Boolean = false,
     val sub: Int = -1,
+    val codesSince: Long = 0,
+    val adsSince: Long = 0,
 ) {
     val arabic get() = when (language) { 1 -> true; 2 -> false; else -> Locale.getDefault().language == "ar" }
     val lang get() = Lang(arabic, dates != 2, dates == 0)
@@ -40,17 +43,18 @@ class Prefs private constructor(ctx: Context) {
 
     private fun read(): Settings { val d = Settings(); return Settings(
         p.getBoolean("onboarded", d.onboarded), p.getInt("language", d.language), p.getInt("dates", d.dates), p.getInt("theme", d.theme),
-        p.getBoolean("photos", d.photos), p.getBoolean("codesAuto", d.codesAuto), p.getInt("codesHours", d.codesHours), p.getBoolean("adsAuto", d.adsAuto),
+        p.getBoolean("photos", d.photos), p.getBoolean("codesDelete", d.codesAuto), p.getInt("codesHours", d.codesHours), p.getBoolean("adsDelete", d.adsAuto),
         p.getInt("adsDays", d.adsDays), p.getInt("lockScreen", d.lockScreen), p.getBoolean("appLock", d.appLock), p.getBoolean("noShots", d.noShots),
-        p.getBoolean("privateOn", d.privateOn), p.getInt("sub", d.sub),
+        p.getBoolean("privateOn", d.privateOn), p.getInt("sub", d.sub), p.getLong("codesSince", 0), p.getLong("adsSince", 0),
     ) }
 
     fun set(f: (Settings) -> Settings) {
-        val n = f(_s.value)
+        val old = _s.value; val now = System.currentTimeMillis()
+        val n = f(old).let { it.copy(codesSince = if (it.codesAuto && !old.codesAuto) now else it.codesSince, adsSince = if (it.adsAuto && !old.adsAuto) now else it.adsSince) }
         p.edit().putBoolean("onboarded", n.onboarded).putInt("language", n.language).putInt("dates", n.dates).putInt("theme", n.theme)
-            .putBoolean("photos", n.photos).putBoolean("codesAuto", n.codesAuto).putInt("codesHours", n.codesHours).putBoolean("adsAuto", n.adsAuto)
+            .putBoolean("photos", n.photos).putBoolean("codesDelete", n.codesAuto).putInt("codesHours", n.codesHours).putBoolean("adsDelete", n.adsAuto)
             .putInt("adsDays", n.adsDays).putInt("lockScreen", n.lockScreen).putBoolean("appLock", n.appLock).putBoolean("noShots", n.noShots)
-            .putBoolean("privateOn", n.privateOn).putInt("sub", n.sub).apply()
+            .putBoolean("privateOn", n.privateOn).putInt("sub", n.sub).putLong("codesSince", n.codesSince).putLong("adsSince", n.adsSince).apply()
         _s.value = n
     }
 

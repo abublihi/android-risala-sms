@@ -73,17 +73,21 @@ class Flows {
 
         // ---- automatic deletion touches only new, clear, unstarred codes and ads
         runBlocking {
+            val old = st.receive("NewBank", "رمز التحقق 999000", System.currentTimeMillis() - 60_000, 0, -1).msg!!
+            h.ok("off by default: nothing is ever deleted", st.autoClean(System.currentTimeMillis() + 400L * 24 * 3_600_000) == 0)
+            st.prefs.set { it.copy(codesAuto = true, adsAuto = true) }
             val now = System.currentTimeMillis()
             val c1 = st.receive("NewBank", "رمز التحقق 111222", now, 0, -1).msg!!; val c2 = st.receive("NewBank", "رمز التحقق 333444", now, 0, -1).msg!!; val s1 = st.receive("NewBank", "شراء بمبلغ 10 ريال", now, 0, -1).msg!!
             st.dao.star(c2.id, true)
             val n = count(h); h.ok("nothing goes before its time", st.autoClean(now + 23 * 3_600_000L) == 0)
             st.autoClean(now + 25 * 3_600_000L)
-            h.ok("an expired code is deleted", st.dao.get(c1.id) == null && count(h) == n - 1); h.ok("a starred code stays", st.dao.get(c2.id) != null); h.ok("a bank message stays", st.dao.get(s1.id) != null)
+            h.ok("an expired code is deleted", st.dao.get(c1.id) == null && count(h) == n - 1); h.ok("a code from before it was turned on stays", st.dao.get(old.id) != null); h.ok("a starred code stays", st.dao.get(c2.id) != null); h.ok("a bank message stays", st.dao.get(s1.id) != null)
             h.ok("codes from before the app stay", st.dao.get(st.dao.lastIn(st.dao.threadOf("gov")!!)!!.id) != null)
         }
 
         // ---- blocking
         runBlocking { st.block("0551112233"); val a = st.receive("0551112233", "http://x.top/1 ادفع", System.currentTimeMillis(), 0, -1); h.ok("a blocked sender is silent", a.msg?.cat == Cat.BLOCKED.id && a.msg?.read == true) }
+        runBlocking { h.ok("blocked messages wait for the user", st.autoClean(System.currentTimeMillis() + 60L * 24 * 3_600_000).let { _ -> st.dao.lastIn(st.dao.threadOf(com.risala.app.core.Norm.phoneKey("0551112233"))!!) != null }) }
         h.step("10-blocked") { h.vm { it.open(Page(Page.Kind.BLOCKED)) } }
         h.vm { it.stack.clear(); it.pick(Tab.CHATS) }
 

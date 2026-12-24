@@ -118,7 +118,7 @@ interface MsgDao {
     @Query("SELECT * FROM msg WHERE cat = 1 AND (flags & 16) != 0 AND mine = 0 AND star = 0 AND date < :before ORDER BY date DESC, id DESC") fun delivered(before: Long): PagingSource<Int, Msg>
     @Query("SELECT id, provId, mms, threadId FROM msg WHERE cat = :cat AND mine = 0 AND star = 0 AND date < :before") suspend fun oldIds(cat: Int, before: Long): List<IdProv>
     @Query("SELECT id, provId, mms, threadId FROM msg WHERE cat = 1 AND (flags & 16) != 0 AND mine = 0 AND star = 0 AND date < :before") suspend fun deliveredIds(before: Long): List<IdProv>
-    @Query("SELECT id, provId, mms, threadId FROM msg WHERE cat = :cat AND fresh = 1 AND sure = 1 AND star = 0 AND mine = 0 AND date < :before") suspend fun expired(cat: Int, before: Long): List<IdProv>
+    @Query("SELECT id, provId, mms, threadId FROM msg WHERE cat = :cat AND fresh = 1 AND sure = 1 AND star = 0 AND mine = 0 AND date >= :since AND date < :before") suspend fun expired(cat: Int, since: Long, before: Long): List<IdProv>
     @Query("SELECT id, provId, mms, threadId FROM msg WHERE threadId = :t") suspend fun idsOfThread(t: Long): List<IdProv>
     @Query("SELECT * FROM msg WHERE threadId = :t ORDER BY date") suspend fun allOfThread(t: Long): List<Msg>
     @Query("SELECT id, provId, mms, threadId FROM msg WHERE id IN (:ids)") suspend fun idProv(ids: List<Long>): List<IdProv>

@@ -284,7 +284,7 @@ fun BlockedPage(vm: AppVm) {
     val l = LocalLang.current; val st = LocalStore.current; val space = LocalSpace.current; val t = tones()
     val rows = vm.bad.collectAsLazyPagingItems(); val rules by remember { st.dao.blocked() }.collectAsState(emptyList())
     Column(Modifier.fillMaxSize()) {
-        TopBar(l.t("Blocked and suspicious", "محظورة ومشبوهة"), l.t("Blocked ones are deleted after 30 days", "المحظورة تُحذف بعد ٣٠ يومًا"), { vm.back() }, space.low)
+        TopBar(l.t("Blocked and suspicious", "محظورة ومشبوهة"), l.t("They arrive silently and stay until you delete them", "تصل بلا تنبيه وتبقى حتى تحذفها"), { vm.back() }, space.low)
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 40.dp)) {
             if (rules.isNotEmpty()) item(key = "rules") { Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 18.dp)) { Section(l.t("Blocked senders", "مرسلون محظورون")) { rules.forEach { r -> DRow(null, nameOf(r.address), leading = { IconTile(Ic.block, t.wkC, t.wk) }) { Box(Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceVariant).clickable(role = Role.Button) { st.launch { st.unblock(r) } }.padding(horizontal = 14.dp), contentAlignment = Alignment.Center) { Text(l.t("Unblock", "إلغاء الحظر"), fontSize = 13.5.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) } } } } } }
             empty(rows, Ic.shield, { l.t("Nothing here", "لا شيء هنا") }, { l.t("Messages that look like fraud are kept here.", "تُجمع هنا الرسائل التي تشبه الاحتيال.") })

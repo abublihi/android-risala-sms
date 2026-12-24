@@ -5,7 +5,7 @@
 ## المزايا
 
 - **كل نوع في مكانه**: المحادثات، والخدمات (البنوك والفواتير والتوصيل)، والرموز، والإعلانات. الترتيب يتم داخل الهاتف وقت وصول الرسالة، ورسائل جهات اتصالك تبقى في المحادثات دائمًا.
-- **حذف تلقائي**: رموز التحقق بعد ٢٤ ساعة، والإعلانات بعد ٧ أيام. يشمل الرسائل التي تصل بعد تثبيت التطبيق فقط، ولا يحذف إلا ما كان واضحًا، ولا يمس ما ميّزته بنجمة. ويمكن إيقافه.
+- **حذف تلقائي (اختياري)**: رموز التحقق بعد ٢٤ ساعة، والإعلانات بعد ٧ أيام، أو المدة التي تختارها. مطفأ من الأساس، وتختاره أنت في أول تشغيل أو من الإعدادات. يشمل ما يصل بعد تشغيله فقط، ولا يحذف إلا ما كان واضحًا، ولا يمس ما ميّزته بنجمة.
 - **تنظيف القديم**: تُجمع الرموز أو الإعلانات القديمة في قائمة واحدة محددة كلها، تستثني منها ما تريد وتحذف الباقي.
 - **بحث** في كل الرسائل باسم أو كلمة أو رقم أو تاريخ أو نوع، ويفهم اختلاف كتابة الهمزات والتشكيل. وبحث داخل المحادثة نفسها.
 - **رسالة جديدة** بنفس شكل صفحة الإضافة في تطبيق أهلّة، مع اختيار الشريحة باسم الشركة، والإرسال لاحقًا بالتاريخ الهجري أو الميلادي. الرسالة المنتظرة تظهر أعلى المحادثات، وتستطيع إرسالها الآن أو إلغاءها.
@@ -21,7 +21,7 @@
 An Android text-messages app that is tidy, fast, and does not have the internet permission at all.
 
 - Messages are sorted on the phone into Chats, Services, Codes and Ads. Your contacts always stay in Chats.
-- Codes are deleted after 24 hours and ads after 7 days: only ones that arrive after the app is installed, only clear ones, and never starred ones. You can turn this off.
+- Optional automatic deletion, off until you turn it on in the first run or in Settings: codes after 24 hours and ads after 7 days, or the time you choose. Only ones that arrive after you turn it on, only clear ones, and never starred ones.
 - Clean-up gathers old codes or ads in one list, all selected; take out what you want to keep and delete the rest.
 - Search everywhere or inside a chat. Choose the SIM by its company name. Send later by Hijri or Gregorian date; a waiting message shows above the chats and can be sent now or cancelled.
 - Dates in Hijri, Gregorian or both, in the lists and inside chats.

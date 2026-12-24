@@ -422,13 +422,12 @@ class Store private constructor(val ctx: Context) {
         return list.size
     }
 
-    /** Automatic deletion: only messages that arrived with the app in charge and were sorted by a clear rule. */
+    /** Automatic deletion: only what the user turned on, only what arrived since, and only what a clear rule sorted. */
     suspend fun autoClean(now: Long = System.currentTimeMillis()): Int {
         val s = prefs.now
         val list = ArrayList<IdProv>()
-        if (s.codesAuto) list += dao.expired(Cat.CODE.id, now - s.codesHours * HOUR)
-        if (s.adsAuto) list += dao.expired(Cat.AD.id, now - s.adsDays * DAY)
-        list += dao.expired(Cat.BLOCKED.id, now - 30 * DAY) // suspicious ones wait for the user: the warning may be wrong
+        if (s.codesAuto) list += dao.expired(Cat.CODE.id, s.codesSince, now - s.codesHours * HOUR)
+        if (s.adsAuto) list += dao.expired(Cat.AD.id, s.adsSince, now - s.adsDays * DAY)
         if (list.isNotEmpty()) delete(list)
         return list.size
     }
