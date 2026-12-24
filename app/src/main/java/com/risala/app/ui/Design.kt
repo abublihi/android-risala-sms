@@ -103,6 +103,8 @@ object Ic {
     val swap = line("swap", "M17 2l3 3-3 3M4 11V9a4 4 0 0 1 4-4h12M7 22l-3-3 3-3M20 13v2a4 4 0 0 1-4 4H4")
     val layers = line("layers", "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5")
     val up = line("up", "M12 19V5M6 11l6-6 6 6")
+    /** The paper plane; its tip points where the writing goes: left in Arabic, right in English. */
+    val send = line("send", "M3.4 20.4l17.45-7.48a1 1 0 0 0 0-1.84L3.4 3.6a1 1 0 0 0-1.39 1.11L4 10.5l9 1.5-9 1.5-1.99 5.79a1 1 0 0 0 1.39 1.11z", mirror = true, filled = true)
     val down = line("down", "M12 5v14M6 13l6 6 6-6")
     val timeline = line("timeline", "M8 4v16M8 7h9a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H8M8 14h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H8", mirror = true)
     val chat = line("chat", "M6 5h12a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-6l-5 4v-4H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z")

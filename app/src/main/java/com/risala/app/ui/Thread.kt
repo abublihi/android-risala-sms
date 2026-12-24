@@ -407,7 +407,7 @@ fun Composer(address: String, draft: Draft = rememberDraft(address), onSend: (St
                 }
             }
             Box(Modifier.size(54.dp).clip(CircleShape).background(if (ready) cs.primary else cs.surfaceContainerHighest).clickable(enabled = ready, role = Role.Button) { onSend(text.trim(), pic?.let(Uri::parse), sub); text = ""; pic = null }.semantics { contentDescription = l.t("Send", "إرسال") }, contentAlignment = Alignment.Center) {
-                Icon(Ic.up, null, Modifier.size(24.dp), tint = if (ready) cs.onPrimary else cs.onSurfaceVariant)
+                Icon(Ic.send, null, Modifier.padding(start = 3.dp).size(25.dp), tint = if (ready) cs.onPrimary else cs.onSurfaceVariant)
             }
         }
     }
@@ -429,7 +429,7 @@ fun BlockSheet(vm: AppVm, address: String, onClose: () -> Unit) {
     Sheet(onClose) {
         SheetTitle(l.t("Block this sender?", "حظر هذا المرسل؟"))
         Text(nameOf(address), Modifier.padding(horizontal = 6.dp), fontSize = 16.sp, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
-        Text(l.t("Its messages will arrive silently in Blocked, and be deleted after 30 days.", "تصل رسائله بلا تنبيه إلى «المحظورة»، وتُحذف بعد ٣٠ يومًا."), Modifier.padding(horizontal = 6.dp, vertical = 6.dp), fontSize = 14.5.sp, lineHeight = 23.sp, color = cs.onSurfaceVariant)
+        Text(l.t("Its messages will arrive silently in Blocked, and stay there until you delete them.", "تصل رسائله بلا تنبيه إلى «المحظورة»، وتبقى فيها حتى تحذفها."), Modifier.padding(horizontal = 6.dp, vertical = 6.dp), fontSize = 14.5.sp, lineHeight = 23.sp, color = cs.onSurfaceVariant)
         Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             BigButton(l.t("Block", "حظر"), Modifier.weight(1f), t.wk, if (t.dark) Color(0xFF3B0B08) else Color.White, Ic.block) {
                 vm.store.launch { vm.store.block(address) }; vm.toast = l.t("Blocked", "حُظر المرسل"); onClose()
