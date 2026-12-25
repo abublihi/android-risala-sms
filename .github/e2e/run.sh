@@ -16,9 +16,9 @@ case "$SCREEN" in
   flip-cover)     SIZE=720x760;   DPI=320; FONTS="1.0 1.3" ;;                              # 360×380 dp, flip phone cover screen
   small)          SIZE=1080x1920; DPI=480; FONTS="1.0 1.5" ;;                              # 360×640 dp, small phone
   fold-cover)     SIZE=903x2315;  DPI=420; FONTS="1.0 1.5" ;;                              # 344×882 dp, foldable folded (narrow)
-  phone)          SIZE=1080x2340; DPI=440; FONTS="1.0 1.5"; MORE="Live Folds Bare" ;;     # 393×851 dp, usual phone
+  phone)          SIZE=1080x2340; DPI=440; FONTS="1.0 1.5" ;;                              # 393×851 dp, usual phone
   phone-flows|android-10-flows|android-15-flows) SIZE=1080x2340; DPI=440; FONTS="1.0"; WALK=0; MORE="Flows" ;;
-  phone-more)     SIZE=1080x2340; DPI=440; FONTS="1.0"; WALK=0; MORE="More" ;;
+  phone-more)     SIZE=1080x2340; DPI=440; FONTS="1.0"; WALK=0; MORE="More Live Folds Bare" ;;
   many|many-android-15) SIZE=1080x2340; DPI=440; FONTS="1.0"; WALK=0; MORE="Speed" ;;            # the usual phone with 100,000 messages
   large)          SIZE=1290x2796; DPI=480; FONTS="1.0 1.5" ;;                              # 430×932 dp, large phone
   phone-land)     SIZE=2340x1080; DPI=440; FONTS="1.0 1.3" ;;                              # 851×393 dp, phone on its side
