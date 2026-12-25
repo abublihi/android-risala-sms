@@ -9,22 +9,27 @@ APK=app/build/outputs/apk/debug/app-debug.apk
 TEST_APK=app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 
 # size in pixels, density in dpi (dp = px * 160 / dpi), font sizes, tests besides the walk (run at the first font size)
+# The long tests have an emulator of their own (…-flows, …-more), so that no screen makes the others wait.
 MORE=""; WALK=1
 case "$SCREEN" in
   tiny)           SIZE=640x1136;  DPI=320; FONTS="1.0 1.5" ;;                              # 320×568 dp, very small phone
   flip-cover)     SIZE=720x760;   DPI=320; FONTS="1.0 1.3" ;;                              # 360×380 dp, flip phone cover screen
   small)          SIZE=1080x1920; DPI=480; FONTS="1.0 1.5" ;;                              # 360×640 dp, small phone
   fold-cover)     SIZE=903x2315;  DPI=420; FONTS="1.0 1.5" ;;                              # 344×882 dp, foldable folded (narrow)
-  phone)          SIZE=1080x2340; DPI=440; FONTS="1.0 1.5"; MORE="Flows More Live Folds Bare" ;;     # 393×851 dp, usual phone
-  full)           SIZE=1080x2340; DPI=440; FONTS="1.0"; WALK=0; MORE="Speed" ;;            # the usual phone with 100,000 messages
+  phone)          SIZE=1080x2340; DPI=440; FONTS="1.0 1.5"; MORE="Live Folds Bare" ;;     # 393×851 dp, usual phone
+  phone-flows|android-10-flows|android-15-flows) SIZE=1080x2340; DPI=440; FONTS="1.0"; WALK=0; MORE="Flows" ;;
+  phone-more)     SIZE=1080x2340; DPI=440; FONTS="1.0"; WALK=0; MORE="More" ;;
+  many|many-android-15) SIZE=1080x2340; DPI=440; FONTS="1.0"; WALK=0; MORE="Speed" ;;            # the usual phone with 100,000 messages
   large)          SIZE=1290x2796; DPI=480; FONTS="1.0 1.5" ;;                              # 430×932 dp, large phone
   phone-land)     SIZE=2340x1080; DPI=440; FONTS="1.0 1.3" ;;                              # 851×393 dp, phone on its side
-  fold-open)      SIZE=1811x2176; DPI=420; FONTS="1.0 1.3"; MORE="Flows More Folds" ;;          # 690×829 dp, foldable unfolded
+  fold-open)      SIZE=1811x2176; DPI=420; FONTS="1.0 1.3"; MORE="Folds" ;;                # 690×829 dp, foldable unfolded
+  fold-open-flows) SIZE=1811x2176; DPI=420; FONTS="1.0"; WALK=0; MORE="Flows" ;;
+  fold-open-more) SIZE=1811x2176; DPI=420; FONTS="1.0"; WALK=0; MORE="More" ;;
   fold-open-land) SIZE=2176x1811; DPI=420; FONTS="1.0 1.3"; MORE="Folds" ;;                # 829×690 dp, unfolded on its side
   tablet)         SIZE=1600x2560; DPI=320; FONTS="1.0 1.3" ;;                              # 800×1280 dp, tablet
   tablet-land)    SIZE=2560x1600; DPI=320; FONTS="1.0 1.3" ;;                              # 1280×800 dp, tablet on its side
   tablet-large)   SIZE=2048x2732; DPI=320; FONTS="1.0 1.3" ;;                              # 1024×1366 dp, large tablet
-  android-10|android-15) SIZE=1080x2340; DPI=440; FONTS="1.0"; MORE="Flows More Live Bare Speed" ;;        # the usual phone on an old and a new Android
+  android-10|android-15) SIZE=1080x2340; DPI=440; FONTS="1.0"; MORE="More Live Bare" ;;        # the usual phone on an old and a new Android
   *) echo "unknown screen $SCREEN"; exit 2 ;;
 esac
 

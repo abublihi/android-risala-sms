@@ -2,7 +2,16 @@
 
 **On every push, `build.yml`**: unit tests (`CoreTest`), the APK, and a check that the app has no internet permission.
 
-**On every push, `e2e.yml`**: an Android emulator at 12 screen sizes (small phone, flip cover, foldable closed and open, tablets, both directions) at two font sizes each, and the usual phone on Android 10 and 15.
+**`e2e.yml`**: Android emulators, all at the same time. A run is as long as its slowest one, so the long tests have emulators of their own.
+
+| Set | When | What |
+|---|---|---|
+| `quick` | Every push (not for documents alone) | A small phone, the usual phone and an open foldable |
+| `full` | By hand, when a piece of work is finished | 12 screen sizes (small phone, flip cover, foldable closed and open, tablets, both directions) at two font sizes each, and the usual phone on Android 10 and 15 |
+| `many` | Every night after a day with changes | A phone with 100,000 messages, on Android 14 and 15 |
+| `release` | By hand, before a release | `full` and `many` |
+
+**Before a release `release` must pass.** `quick` alone does not cover tablets, the flip cover, the foldable's cover or other Android versions.
 
 | Test | What it does |
 |---|---|
@@ -14,7 +23,7 @@
 | `Live` | Real text messages sent to the emulator: arrival, sorting, notifications |
 | `Folds` | A half-open foldable, as a book and as a laptop, that the open chat and unsent text stay when the screen restarts, and that a half-written message and a search stay when the phone is really opened and closed |
 
-Results are on the `e2e` branch: `README.md` has the table, each folder a `report.txt` and the pictures, problems boxed in red.
+Results are on the `e2e` branch (those of `many` stay with its run): `README.md` has the table, each folder a `report.txt` and the pictures, problems boxed in red.
 
 One screen only: run the workflow by hand with, for example, `["phone"]`.
 

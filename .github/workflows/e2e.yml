@@ -4,28 +4,67 @@ name: E2E
 # font sizes (app/src/androidTest): Walk opens every screen and checks for cut or overlapping text, Flows uses the
 # app like a person, Live receives real text messages, Folds bends a foldable.
 # Pictures and reports go to the "e2e" branch: one folder per screen and font size, problems boxed in red.
+#
+# Four sets, so that a small change does not wait for everything (which screen has which tests: .github/e2e/run.sh):
+#   quick     on every push: a small phone, the usual phone and an open foldable
+#   full      by hand, when a piece of work is finished: every screen size, and Android 10 and 15
+#   many      every night after a day with changes: a phone with 100,000 messages
+#   release   by hand, before a release: full and many together
 on:
   workflow_dispatch:
     inputs:
+      set:
+        description: 'What to run'
+        type: choice
+        options: [full, quick, many, release]
+        default: full
       screens:
-        description: 'Screens to run, as a JSON list (empty: all), e.g. ["phone-land","flip-cover"]'
+        description: 'Only these screens, as a JSON list, e.g. ["phone-land","flip-cover"]'
         required: false
         default: ""
   push:
     branches: [main]
+    paths-ignore: ["**.md"]
+  schedule:
+    - cron: "17 0 * * *"
 
 permissions:
   contents: write
 
 concurrency:
-  group: e2e-${{ github.ref }}
+  group: e2e-${{ github.ref }}-${{ github.event_name }}-${{ inputs.set }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      set: ${{ steps.pick.outputs.set }}
+      screens: ${{ steps.pick.outputs.screens }}
     steps:
       - uses: actions/checkout@v4
+      - name: Pick the screens
+        id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          SET: ${{ inputs.set }}
+          ONLY: ${{ inputs.screens }}
+        run: |
+          QUICK='"small","phone","phone-flows","phone-more","fold-open"'
+          REST='"tiny","flip-cover","fold-cover","large","phone-land","fold-open-flows","fold-open-more","fold-open-land","tablet","tablet-land","tablet-large","android-10","android-10-flows","android-15","android-15-flows"'
+          MANY='"many","many-android-15"'
+          case "$EVENT" in push) SET=quick ;; schedule) SET=many ;; esac
+          case "$SET" in
+            quick) LIST="[$QUICK]" ;;
+            many) LIST="[$MANY]" ;;
+            release) LIST="[$MANY,$QUICK,$REST]" ;;
+            *) LIST="[$QUICK,$REST]" ;;
+          esac
+          if [ -n "$ONLY" ]; then LIST="$ONLY"; fi
+          # A night after a day without changes has nothing new to test.
+          if [ "$EVENT" = schedule ] && [ $(( $(date +%s) - $(git log -1 --format=%ct) )) -gt 90000 ]; then LIST="[]"; fi
+          echo "$SET: $LIST"
+          { echo "set=$SET"; echo "screens=$LIST"; } >> "$GITHUB_OUTPUT"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -34,8 +73,11 @@ jobs:
         with:
           gradle-version: "8.9"
       - name: Build the app and the test
-        run: gradle :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease --stacktrace
+        if: steps.pick.outputs.screens != '[]'
+        # Only the screens with 100,000 messages use the app as people install it.
+        run: gradle :app:assembleDebug :app:assembleDebugAndroidTest ${{ contains(steps.pick.outputs.screens, '"many') && ':app:assembleRelease' || '' }} --stacktrace
       - uses: actions/upload-artifact@v4
+        if: steps.pick.outputs.screens != '[]'
         with:
           name: apks
           path: |
@@ -45,12 +87,13 @@ jobs:
 
   device:
     needs: build
+    if: needs.build.outputs.screens != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: 130
+    timeout-minutes: ${{ startsWith(matrix.screen, 'many') && 130 || 40 }}
     strategy:
       fail-fast: false
       matrix:
-        screen: ${{ fromJSON(inputs.screens != '' && inputs.screens || '["tiny","flip-cover","small","fold-cover","phone","full","large","phone-land","fold-open","fold-open-land","tablet","tablet-land","tablet-large","android-10","android-15"]') }}
+        screen: ${{ fromJSON(needs.build.outputs.screens) }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -65,7 +108,7 @@ jobs:
       - name: Walk the app on the emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: ${{ matrix.screen == 'android-10' && 29 || matrix.screen == 'android-15' && 35 || 34 }}
+          api-level: ${{ contains(matrix.screen, 'android-10') && 29 || contains(matrix.screen, 'android-15') && 35 || 34 }}
           target: google_apis
           arch: x86_64
           profile: pixel_6
@@ -81,8 +124,8 @@ jobs:
           path: e2e-out
 
   report:
-    needs: device
-    if: always()
+    needs: [build, device]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.build.outputs.screens != '[]' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -90,11 +133,13 @@ jobs:
           pattern: e2e-*
           path: /tmp/out
           merge-multiple: true
-      - name: Summary and push to the e2e branch
+      - name: Summary
+        env:
+          SET: ${{ needs.build.outputs.set }}
         run: |
           cd /tmp/out
           {
-            echo "# E2E ${GITHUB_SHA::7}"
+            echo "# E2E ${GITHUB_SHA::7} · $SET"
             echo
             echo "| Screen · font | Test | Problems | Steps not run |"
             echo "|---|---|---|---|"
@@ -106,6 +151,11 @@ jobs:
             done
           } > README.md
           cat README.md >> "$GITHUB_STEP_SUMMARY"
+      # The nightly run has no pictures to look at; its numbers stay with the run, and the branch keeps the last pictures.
+      - name: Push to the e2e branch
+        if: needs.build.outputs.set != 'many'
+        run: |
+          cd /tmp/out
           git init -q -b e2e
           git config user.name abublihi
           git config user.email "abublihi@users.noreply.github.com"
