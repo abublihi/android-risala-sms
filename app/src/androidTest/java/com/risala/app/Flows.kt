@@ -3,6 +3,7 @@ package com.risala.app
 import android.provider.Telephony
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.uiautomator.By
@@ -54,7 +55,6 @@ class Flows {
         h.step("05-find-in-chat") { if (!h.has("ابحث في المحادثة")) h.desc("بحث في المحادثة"); h.typeInto("ابحث في المحادثة", "الخبز"); h.until("results") { h.shows("النتيجة ١ من") } }
         h.vm { it.stack.clear() }
 
-        // ---- search with a filter
         // ---- everything in one place, and a touch near the bar that means the bar
         h.step("05-all") {
             h.vm { it.stack.clear(); it.pick(Tab.ALL) }; h.until("people, companies and codes together") { h.shows("أمي") && h.shows("AlBank") && h.has("نسخ الرمز") }
@@ -76,6 +76,8 @@ class Flows {
             h.vm { it.pick(Tab.ALL) }; val n = box("رسالة جديدة"); touch(n.center.x, n.top - 10 * dp); h.ok("a touch above the new-message button opens it", h.vm { it.stack.lastOrNull()?.kind } == Page.Kind.NEW)
         }
         h.vm { it.stack.clear(); it.pick(Tab.ALL) }
+
+        // ---- search with a filter
         h.step("06-search") { if (!h.has("ابحث في كل الرسائل")) h.desc("بحث"); h.typeInto("ابحث في كل الرسائل", "السباك"); h.until("a hit by name") { h.shows("أبو سعد السباك") } }
         h.vm { it.stack.clear() }
 
