@@ -1,0 +1,50 @@
+android-15-font1.0
+Problems: 0
+Steps that could not run: 0
+Listed (shortened, not a failure): 2
+
+== CHECKED
+ok: a message of 665 letters is sent whole (0)
+ok: emoji are sent
+ok: a picture message is stored in the phone (content://mms/part/2|image/jpeg)
+ok: its picture can be read back
+ok: it is in the same conversation
+ok: two pictures and a video are all kept (content://mms/part/5|image/jpeg
+content://mms/part/6|image/jpeg
+content://mms/part/7|video/mp4)
+ok: a photo taken upright is shown and sent upright
+ok: a picture being sent is stored at once, with its picture (2)
+ok: reading the phone again adds nothing twice (5)
+ok: a failed message goes when sent again, and is there once
+ok: a message is starred
+ok: a reply from the notification is sent
+ok: and the message is marked as read
+ok: and the notification goes
+ok: a waiting message can be cancelled
+ok: a waiting message goes at its time
+ok: it is never sent twice (1)
+ok: the file holds every message (230 of 230, 2 KB)
+ok: a wrong password opens nothing
+ok: restoring over the same messages adds nothing
+ok: messages deleted elsewhere leave the lists (3)
+ok: every message comes back on a new phone (230 of 230)
+ok: each conversation is in the list again (phone 6, index 6 in thread 45 ([45]), list 2; the other: phone 2, index 5 in thread 23 ([23]), list 2)
+ok: it is in the lists (phone 2, index 2 in thread 47 ([47]), list 2)
+ok: the phone used the number again (231)
+ok: the new message is under its own sender (phone 1, index 1 in thread 47 ([47]), list 2)
+ok: reading it in another app counts here
+ok: a conversation is deleted from the phone, pictures too
+ok: only that conversation is deleted (231 - 2 = 229; phone 6, index 6 in thread 45 ([45]), list 2)
+ok: no message shows while locked
+ok: it opens with the phone's PIN
+ok: a chat with a picture moves into Private (1)
+ok: its new picture goes straight there, without a notification
+ok: the picture files are locked
+ok: moving back brings the pictures too (2 of 2)
+ok: and they can be seen
+ok: the app opens when the phone no longer has a lock
+
+== SHORTENED
+19-open · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [228,1629 626×58]
+19-open · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [44,1828 810×58]
+

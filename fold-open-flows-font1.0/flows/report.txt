@@ -1,0 +1,69 @@
+fold-open-flows-font1.0
+Problems: 0
+Steps that could not run: 0
+Listed (shortened, not a failure): 32
+
+== CHECKED
+ok: first reading and sorting of 20230 messages took 15125ms (747 microseconds each)
+speed: reading again with nothing new 202ms
+speed: sorting one message 169 microseconds
+speed: search in all messages 9ms, 5003 found
+ok: search finds «الموعد» for «موعد»
+ok: opening marks as read
+ok: the phone sent the message (0)
+ok: one row for each sender, the newest first (97)
+ok: people, companies, codes and ads are all in it ([0, 2, 3, 4, 1])
+ok: companies are grouped by what they are ({AlBank=1, Shipping=2, Electric=4, Clinic=9, School=9})
+ok: another filter starts at its top
+ok: only the first pages are in memory (5147 old codes)
+ok: the phone's store lost exactly the chosen messages (20231 to 15085)
+ok: a moved sender stays where the user put it
+ok: off by default: nothing is ever deleted
+ok: nothing goes before its time
+ok: an expired code is deleted
+ok: a code from before it was turned on stays
+ok: a starred code stays
+ok: a bank message stays
+ok: codes from before the app stay
+ok: a blocked sender is silent
+ok: blocked messages wait for the user
+ok: a chat moves into Private
+ok: it left the phone's shared store
+ok: its new messages go straight to Private, silently
+ok: stored text is unreadable
+ok: moving back restores every message (2)
+
+== SHORTENED
+01-chats · shortened: «لا تنسَ تجيب الخبز وأنت راجع»  at [987,576 387×56]
+01-chats · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [1042,1160 332×56]
+01-chats · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [1081,1538 293×56]
+01-chats · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [908,1727 466×56]
+02-open-chat · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [1042,1160 332×56]
+02-open-chat · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [1081,1538 293×56]
+02-open-chat · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [908,1727 466×56]
+03-send · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [1042,1160 332×56]
+03-send · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [1081,1538 293×56]
+03-send · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [908,1727 466×56]
+05-find-in-chat · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [1042,1160 332×56]
+05-find-in-chat · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [1081,1538 293×56]
+05-find-in-chat · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [908,1727 466×56]
+05-all · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [1042,1160 332×56]
+05-all · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [1081,1538 293×56]
+05-all · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [908,1727 466×56]
+10-blocked · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [84,906 553×106]
+11-new · shortened: «خصم 50% على كل الخدمات تسوق الآن»  at [987,559 387×56]
+11-new · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [1042,1538 332×56]
+11-new · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [908,1916 466×56]
+12-when · shortened: «خصم 50% على كل الخدمات تسوق الآن»  at [987,559 387×56]
+12-when · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [1042,1538 332×56]
+12-when · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [908,1916 466×56]
+13-choose-day · shortened: «خصم 50% على كل الخدمات تسوق الآن»  at [987,559 387×56]
+13-choose-day · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [1042,1538 332×56]
+13-choose-day · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [908,1916 466×56]
+14-choose-time · shortened: «خصم 50% على كل الخدمات تسوق الآن»  at [987,559 387×56]
+14-choose-time · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [1042,1538 332×56]
+14-choose-time · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [908,1916 466×56]
+15-scheduled · shortened: «خصم 50% على كل الخدمات تسوق الآن»  at [987,559 387×56]
+15-scheduled · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [1042,1538 332×56]
+15-scheduled · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [908,1916 466×56]
+

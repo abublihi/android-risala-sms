@@ -1,0 +1,35 @@
+flip-cover-font1.3
+Problems: 0
+Steps that could not run: 0
+Listed (shortened, not a failure): 22
+
+== CHECKED
+ok: nothing is deleted by itself unless asked
+ok: the user turns both on
+ok: nothing is deleted by itself unless asked
+ok: the user turns both on
+
+== SHORTENED
+ar-01-people · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [188,669 368×57]
+ar-02-companies · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [136,331 404×54]
+ar-02-companies · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [64,607 476×54]
+ar-02-companies-2 · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [136,331 404×54]
+ar-02-companies-2 · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [64,607 476×54]
+ar-04-ads · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [180,331 368×54]
+ar-17-blocked · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [64,247 484×108]
+en-01-chats · shortened: «Verification code»  at [164,248 265×57]
+en-01-chats-2 · shortened: «Verification code»  at [164,248 265×57]
+en-01-chats-hijri · shortened: «Verification code»  at [164,248 265×57]
+en-01-chats-gregorian · shortened: «Verification code»  at [164,248 265×57]
+en-01-filter · shortened: «Verification code»  at [164,360 265×57]
+en-01-people · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [164,669 303×57]
+en-01-more · shortened: «Verification code»  at [164,248 265×57]
+en-02-companies · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [180,331 476×54]
+en-02-companies · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [180,607 476×54]
+en-02-companies-2 · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [180,331 476×54]
+en-02-companies-2 · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [180,607 476×54]
+en-04-ads · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [172,331 368×54]
+en-12-old-codes · shortened: «رمز التحقق 100000»  at [144,489 273×54]
+en-17-blocked · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [172,247 484×108]
+en-19-chats-five-tabs · shortened: «Verification code»  at [164,248 265×57]
+

@@ -1,0 +1,51 @@
+phone-flows-font1.0
+Problems: 0
+Steps that could not run: 0
+Listed (shortened, not a failure): 5
+
+== CHECKED
+ok: first reading and sorting of 20230 messages took 26452ms (1307 microseconds each)
+speed: reading again with nothing new 320ms
+speed: sorting one message 311 microseconds
+speed: search in all messages 13ms, 5003 found
+ok: search finds «الموعد» for «موعد»
+ok: opening marks as read
+ok: the phone sent the message (0)
+ok: one row for each sender, the newest first (97)
+ok: people, companies, codes and ads are all in it ([0, 2, 3, 4, 1])
+ok: companies are grouped by what they are ({AlBank=1, Shipping=2, Electric=4, Clinic=9, School=9})
+ok: another filter starts at its top
+ok: a touch above «الرموز» opens it, not a message (CODES 0)
+ok: a touch below «الرموز» opens it, not a message (CODES 0)
+ok: a touch above the new-message button opens it
+ok: a touch above «الشركات» opens it, not a message (COMPANIES 0)
+ok: a touch below «الشركات» opens it, not a message (COMPANIES 0)
+ok: a touch above the new-message button opens it
+ok: a touch above «الإعلانات» opens it, not a message (ADS 0)
+ok: a touch below «الإعلانات» opens it, not a message (ADS 0)
+ok: a touch above the new-message button opens it
+ok: only the first pages are in memory (5147 old codes)
+ok: the phone's store lost exactly the chosen messages (20231 to 15085)
+ok: a moved sender stays where the user put it
+ok: off by default: nothing is ever deleted
+ok: nothing goes before its time
+ok: an expired code is deleted
+ok: a code from before it was turned on stays
+ok: a starred code stays
+ok: a bank message stays
+ok: codes from before the app stay
+ok: a blocked sender is silent
+ok: blocked messages wait for the user
+ok: a chat moves into Private
+ok: it left the phone's shared store
+ok: its new messages go straight to Private, silently
+ok: stored text is unreadable
+ok: moving back restores every message (2)
+
+== SHORTENED
+01-chats · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [228,1629 626×58]
+01-chats · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [44,1828 810×58]
+05-all · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [228,1629 626×58]
+05-all · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [44,1828 810×58]
+15-scheduled · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [44,2027 810×58]
+

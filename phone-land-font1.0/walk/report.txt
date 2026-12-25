@@ -1,0 +1,42 @@
+phone-land-font1.0
+Problems: 0
+Steps that could not run: 0
+Listed (shortened, not a failure): 29
+
+== CHECKED
+ok: nothing is deleted by itself unless asked
+ok: the user turns both on
+ok: nothing is deleted by itself unless asked
+ok: the user turns both on
+
+== SHORTENED
+ar-01-people · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [1401,866 482×58]
+ar-01-people · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [1217,1065 666×15]
+ar-02-companies · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [1361,408 500×55]
+ar-02-companies · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [1261,728 600×55]
+ar-02-companies · shortened: «فاتورتك لهذا الشهر بمبلغ 312.40 ريال جاهزة»  at [1261,1048 600×32]
+ar-02-companies-2 · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [1361,408 500×55]
+ar-02-companies-2 · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [1261,728 600×55]
+ar-02-companies-2 · shortened: «فاتورتك لهذا الشهر بمبلغ 312.40 ريال جاهزة»  at [1261,1048 600×32]
+ar-04-ads · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [1421,408 451×55]
+en-01-people · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [457,866 415×58]
+en-01-people · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [457,1065 666×15]
+en-02-companies · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [479,408 600×55]
+en-02-companies · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [479,728 600×55]
+en-02-companies · shortened: «فاتورتك لهذا الشهر بمبلغ 312.40 ريال جاهزة»  at [479,1048 600×32]
+en-02-companies-2 · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [479,408 600×55]
+en-02-companies-2 · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [479,728 600×55]
+en-02-companies-2 · shortened: «فاتورتك لهذا الشهر بمبلغ 312.40 ريال جاهزة»  at [479,1048 600×32]
+en-04-ads · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [468,408 451×55]
+en-25-when · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,772 548×58]
+en-26-day · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,772 548×58]
+en-27-time · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,772 548×58]
+en-12-old-codes · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,772 548×58]
+en-14-guide · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,772 548×58]
+en-14-guide-open · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,772 548×58]
+en-15-guide-private · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,772 548×58]
+en-15-guide-private-2 · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,772 548×58]
+en-16-privacy · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,772 548×58]
+en-17-blocked · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,772 548×58]
+en-19-chats-five-tabs · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,772 548×58]
+

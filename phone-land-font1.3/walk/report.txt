@@ -1,0 +1,66 @@
+phone-land-font1.3
+Problems: 0
+Steps that could not run: 0
+Listed (shortened, not a failure): 53
+
+== CHECKED
+ok: nothing is deleted by itself unless asked
+ok: the user turns both on
+ok: nothing is deleted by itself unless asked
+ok: the user turns both on
+
+== SHORTENED
+ar-01-people · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [1429,922 454×78]
+ar-02-companies · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [1361,454 500×75]
+ar-02-companies · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [1261,832 600×75]
+ar-02-companies-2 · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [1361,454 500×75]
+ar-02-companies-2 · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [1261,832 600×75]
+ar-04-ads · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [1421,454 451×75]
+ar-04-ads · shortened: «وجبة عائلية بنصف السعر»  at [1421,1056 451×24]
+ar-17-blocked · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [88,339 845×149]
+en-01-chats · shortened: «Verification code»  at [457,342 308×78]
+en-01-chats-2 · shortened: «Verification code»  at [457,342 308×78]
+en-01-chats-hijri · shortened: «Verification code»  at [457,342 308×78]
+en-01-chats-gregorian · shortened: «Verification code»  at [457,342 308×78]
+en-01-filter · shortened: «Verification code»  at [457,496 308×78]
+en-01-people · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [457,922 362×78]
+en-01-more · shortened: «Verification code»  at [457,342 308×78]
+en-02-companies · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [479,454 600×75]
+en-02-companies · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [479,832 600×75]
+en-02-companies-2 · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [479,454 600×75]
+en-02-companies-2 · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [479,832 600×75]
+en-04-ads · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [468,454 451×75]
+en-04-ads · shortened: «وجبة عائلية بنصف السعر»  at [468,1056 451×24]
+en-05-chat · shortened: «Verification code»  at [457,342 308×78]
+en-06-bank · shortened: «Verification code»  at [458,342 306×78]
+en-07-suspicious · shortened: «Verification code»  at [457,342 308×78]
+en-08-new · shortened: «Verification code»  at [457,342 308×78]
+en-20-message-menu · shortened: «Verification code»  at [457,342 308×78]
+en-21-chat-menu · shortened: «Verification code»  at [457,342 308×78]
+en-22-move · shortened: «Verification code»  at [457,342 308×78]
+en-23-delete-chat · shortened: «Verification code»  at [457,342 308×78]
+en-24-block · shortened: «Verification code»  at [457,342 308×78]
+en-25-when · shortened: «Verification code»  at [457,428 411×78]
+en-25-when · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,878 536×78]
+en-26-day · shortened: «Verification code»  at [457,428 411×78]
+en-26-day · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,878 536×78]
+en-27-time · shortened: «Verification code»  at [457,428 411×78]
+en-27-time · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,878 536×78]
+en-12-old-codes · shortened: «Verification code»  at [457,428 411×78]
+en-12-old-codes · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,878 536×78]
+en-14-guide · shortened: «Verification code»  at [457,428 411×78]
+en-14-guide · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,878 536×78]
+en-14-guide-open · shortened: «Verification code»  at [457,428 411×78]
+en-14-guide-open · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,878 536×78]
+en-15-guide-private · shortened: «Verification code»  at [457,428 411×78]
+en-15-guide-private · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,878 536×78]
+en-15-guide-private-2 · shortened: «Verification code»  at [457,428 411×78]
+en-15-guide-private-2 · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,878 536×78]
+en-16-privacy · shortened: «Verification code»  at [457,428 411×78]
+en-16-privacy · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,878 536×78]
+en-17-blocked · shortened: «Verification code»  at [457,428 411×78]
+en-17-blocked · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,878 536×78]
+en-17-blocked · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [1407,339 845×149]
+en-19-chats-five-tabs · shortened: «Verification code»  at [457,428 411×78]
+en-19-chats-five-tabs · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [457,878 536×78]
+

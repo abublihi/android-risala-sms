@@ -1,0 +1,39 @@
+fold-open-land-font1.0
+Problems: 0
+Steps that could not run: 0
+Listed (shortened, not a failure): 23
+
+== CHECKED
+ok: nothing of the chat crosses the hinge (216..921 of 2176)
+ok: writing is on the lower half (961 of 1811)
+ok: unsent text stays
+ok: 06-other-side: the new message is still there (903x2315)
+ok: 07-back: the new message is still there (2176x1811)
+ok: 09-find-other-side: the search is still there
+ok: 10-find-back: the search is still there
+
+== SHORTENED
+01-flat · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [1261,1202 478×56]
+01-flat · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [1300,1580 439×56]
+01-flat · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [1127,1769 612×42]
+02-book · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [1263,1202 476×56]
+02-book · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [1302,1580 437×56]
+02-book · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [1129,1769 610×42]
+04-kept · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [1261,1202 478×56]
+04-kept · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [1300,1580 439×56]
+04-kept · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [1127,1769 612×42]
+05-new · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [1261,1202 478×56]
+05-new · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [1300,1580 439×56]
+05-new · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [1127,1769 612×42]
+07-back · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [1261,1202 478×56]
+07-back · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [1300,1580 439×56]
+07-back · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [1127,1769 612×42]
+11-hurry · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [1261,1202 478×56]
+11-hurry · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [1300,1580 439×56]
+11-hurry · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [1127,1769 612×42]
+11-tabs · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [1264,504 454×53]
+11-tabs · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [1169,811 549×53]
+11-tabs · shortened: «فاتورتك لهذا الشهر بمبلغ 312.40 ريال جاهزة»  at [1169,1118 549×53]
+11-tabs · shortened: «تذكير: موعدك يوم الأحد الساعة 10:30 صباحًا»  at [1169,1425 549×53]
+11-tabs · shortened: «اجتماع أولياء الأمور يوم الاثنين الساعة السابعة مساءً»  at [1169,1606 549×53]
+

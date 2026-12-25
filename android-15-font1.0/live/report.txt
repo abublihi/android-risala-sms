@@ -1,0 +1,21 @@
+android-15-font1.0
+Problems: 0
+Steps that could not run: 0
+Listed (shortened, not a failure): 4
+
+== CHECKED
+ok: a message from a contact went to PERSONAL (PERSONAL)
+ok: a message from a contact is marked new
+ok: a code went to CODE (CODE)
+ok: a code is marked new
+ok: a fraud message went to SCAM (SCAM)
+ok: a fraud message is marked new
+ok: the code's notification can copy it
+ok: the lock screen version hides the text
+
+== SHORTENED
+01-ready · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [228,1828 626×58]
+01-ready · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [44,2027 810×58]
+04-chats · shortened: «Your parcel is on hold. Pay the fee within 24 hours: http://»  at [228,397 626×58]
+04-chats · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [228,2245 626×58]
+

@@ -1,0 +1,73 @@
+tiny-font1.0
+Problems: 0
+Steps that could not run: 0
+Listed (shortened, not a failure): 60
+
+== CHECKED
+ok: nothing is deleted by itself unless asked
+ok: the user turns both on
+ok: nothing is deleted by itself unless asked
+ok: the user turns both on
+
+== SHORTENED
+ar-01-chats · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [135,892 341×42]
+ar-01-chats-2 · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [165,399 311×42]
+ar-01-chats-2 · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [32,543 444×42]
+ar-01-chats-2 · shortened: «فاتورتك لهذا الشهر بمبلغ 312.40 ريال جاهزة»  at [32,1003 444×42]
+ar-01-chats-hijri · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [165,399 311×42]
+ar-01-chats-hijri · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [32,543 444×42]
+ar-01-chats-hijri · shortened: «فاتورتك لهذا الشهر بمبلغ 312.40 ريال جاهزة»  at [32,1003 444×42]
+ar-01-chats-gregorian · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [165,399 311×42]
+ar-01-chats-gregorian · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [32,543 444×42]
+ar-01-chats-gregorian · shortened: «فاتورتك لهذا الشهر بمبلغ 312.40 ريال جاهزة»  at [32,1003 444×42]
+ar-01-filter · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [165,511 311×42]
+ar-01-filter · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [32,655 444×42]
+ar-01-filter · shortened: «فاتورتك لهذا الشهر بمبلغ 312.40 ريال جاهزة»  at [32,1115 444×21]
+ar-01-people · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [165,688 311×42]
+ar-01-people · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [32,832 444×42]
+ar-01-more · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [135,892 341×42]
+ar-02-companies · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [136,356 324×40]
+ar-02-companies · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [64,588 396×40]
+ar-02-companies · shortened: «فاتورتك لهذا الشهر بمبلغ 312.40 ريال جاهزة»  at [64,820 396×40]
+ar-02-companies · shortened: «تذكير: موعدك يوم الأحد الساعة 10:30 صباحًا»  at [64,1052 396×40]
+ar-02-companies-2 · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [64,228 396×40]
+ar-02-companies-2 · shortened: «فاتورتك لهذا الشهر بمبلغ 312.40 ريال جاهزة»  at [64,460 396×40]
+ar-02-companies-2 · shortened: «تذكير: موعدك يوم الأحد الساعة 10:30 صباحًا»  at [64,692 396×40]
+ar-02-companies-2 · shortened: «اجتماع أولياء الأمور يوم الاثنين الساعة السابعة مساءً»  at [64,828 396×40]
+ar-04-ads · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [180,356 288×40]
+ar-04-ads · shortened: «اشتراك ثلاثة أشهر بسعر شهرين»  at [180,860 288×40]
+ar-12-old-codes · shortened: «verification code 101954»  at [185,701 311×40]
+ar-17-blocked · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [64,314 404×80]
+ar-19-chats-five-tabs · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [135,892 341×42]
+en-01-chats · shortened: «Verification code»  at [164,341 217×42]
+en-01-chats · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [164,938 359×42]
+en-01-chats-2 · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [164,445 260×42]
+en-01-chats-2 · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [164,589 444×42]
+en-01-chats-2 · shortened: «فاتورتك لهذا الشهر بمبلغ 312.40 ريال جاهزة»  at [164,1049 444×42]
+en-01-chats-hijri · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [164,397 260×42]
+en-01-chats-hijri · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [164,541 444×42]
+en-01-chats-hijri · shortened: «فاتورتك لهذا الشهر بمبلغ 312.40 ريال جاهزة»  at [164,1001 444×42]
+en-01-chats-gregorian · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [164,397 260×42]
+en-01-chats-gregorian · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [164,541 444×42]
+en-01-chats-gregorian · shortened: «فاتورتك لهذا الشهر بمبلغ 312.40 ريال جاهزة»  at [164,1001 444×42]
+en-01-filter · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [164,557 260×42]
+en-01-filter · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [164,701 444×42]
+en-01-people · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [164,734 260×42]
+en-01-people · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [164,878 444×42]
+en-01-more · shortened: «Verification code»  at [164,341 217×42]
+en-01-more · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [164,938 359×42]
+en-02-companies · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [180,356 396×40]
+en-02-companies · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [180,588 396×40]
+en-02-companies · shortened: «فاتورتك لهذا الشهر بمبلغ 312.40 ريال جاهزة»  at [180,820 396×40]
+en-02-companies · shortened: «تذكير: موعدك يوم الأحد الساعة 10:30 صباحًا»  at [180,1052 396×40]
+en-02-companies-2 · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [180,228 396×40]
+en-02-companies-2 · shortened: «فاتورتك لهذا الشهر بمبلغ 312.40 ريال جاهزة»  at [180,460 396×40]
+en-02-companies-2 · shortened: «تذكير: موعدك يوم الأحد الساعة 10:30 صباحًا»  at [180,692 396×40]
+en-02-companies-2 · shortened: «اجتماع أولياء الأمور يوم الاثنين الساعة السابعة مساءً»  at [180,828 396×40]
+en-04-ads · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [172,356 288×40]
+en-04-ads · shortened: «اشتراك ثلاثة أشهر بسعر شهرين»  at [172,860 288×40]
+en-12-old-codes · shortened: «verification code 101954»  at [144,701 238×40]
+en-17-blocked · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [172,340 404×80]
+en-19-chats-five-tabs · shortened: «Verification code»  at [164,341 217×42]
+en-19-chats-five-tabs · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [164,938 359×42]
+

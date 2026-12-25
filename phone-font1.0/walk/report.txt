@@ -1,0 +1,47 @@
+phone-font1.0
+Problems: 0
+Steps that could not run: 0
+Listed (shortened, not a failure): 34
+
+== CHECKED
+ok: nothing is deleted by itself unless asked
+ok: the user turns both on
+ok: nothing is deleted by itself unless asked
+ok: the user turns both on
+
+== SHORTENED
+ar-01-chats · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [228,1688 626×58]
+ar-01-chats · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [44,1887 810×58]
+ar-01-chats-2 · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [44,980 810×58]
+ar-01-chats-hijri · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [44,980 810×58]
+ar-01-chats-gregorian · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [44,980 810×58]
+ar-01-filter · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [44,1134 810×58]
+ar-01-people · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [228,1008 626×58]
+ar-01-people · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [44,1207 810×58]
+ar-01-more · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [228,1688 626×58]
+ar-01-more · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [44,1887 810×58]
+ar-02-companies · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [188,550 644×55]
+ar-02-companies · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [88,870 744×55]
+ar-02-companies-2 · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [188,550 644×55]
+ar-02-companies-2 · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [88,870 744×55]
+ar-04-ads · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [248,550 595×55]
+ar-19-chats-five-tabs · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [228,1688 626×58]
+ar-19-chats-five-tabs · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [44,1887 810×58]
+en-01-chats · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [226,1688 559×58]
+en-01-chats · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [226,1887 810×58]
+en-01-chats-2 · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [226,980 810×58]
+en-01-chats-hijri · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [226,980 810×58]
+en-01-chats-gregorian · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [226,980 810×58]
+en-01-filter · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [226,1134 810×58]
+en-01-people · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [226,1008 559×58]
+en-01-people · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [226,1207 810×58]
+en-01-more · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [226,1688 559×58]
+en-01-more · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [226,1887 810×58]
+en-02-companies · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [248,550 744×55]
+en-02-companies · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [248,870 744×55]
+en-02-companies-2 · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [248,550 744×55]
+en-02-companies-2 · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [248,870 744×55]
+en-04-ads · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [237,550 595×55]
+en-19-chats-five-tabs · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [226,1688 559×58]
+en-19-chats-five-tabs · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [226,1887 810×58]
+
