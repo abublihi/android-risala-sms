@@ -164,11 +164,11 @@ private fun Root(vm: AppVm) {
         // The list ends exactly at the fold, whichever side it is on.
         val listWidth: Dp = (if (foldX != null) with(density) { (if (rtl) fullPx - foldX.second else foldX.first).toDp() - RAIL } else (full * 0.4f).coerceIn(272.dp, 420.dp)).coerceAtLeast(200.dp)
         val gap: Dp = (if (foldX != null) with(density) { (foldX.second - foldX.first).toDp() } else 0.dp).coerceAtLeast(1.dp)
-        val top = vm.stack.lastOrNull(); val tab = Shown("tab${vm.tab}", vm.tab, null, if (wide) Pane.LIST else Pane.FULL)
-        val now: List<Shown> = if (!wide) listOf(if (top == null) tab else Shown(top.toString(), null, top, Pane.FULL)) else {
+        val top = vm.stack.lastOrNull(); val tab = Placed("tab${vm.tab}", vm.tab, null, if (wide) Pane.LIST else Pane.FULL)
+        val now: List<Placed> = if (!wide) listOf(if (top == null) tab else Placed(top.toString(), null, top, Pane.FULL)) else {
             val list = vm.stack.lastOrNull { it.kind.list }
             val side = top?.takeIf { !it.kind.list } ?: vm.stack.lastOrNull { !it.kind.list }?.takeIf { p -> vm.stack.indexOf(p) > vm.stack.indexOfLast { it.kind.list } }
-            listOfNotNull(if (list != null) Shown(list.toString(), null, list, Pane.LIST) else tab, side?.let { Shown(it.toString(), null, it, Pane.SIDE) })
+            listOfNotNull(if (list != null) Placed(list.toString(), null, list, Pane.LIST) else tab, side?.let { Placed(it.toString(), null, it, Pane.SIDE) })
         }
         CompositionLocalProvider(LocalSpace provides space) {
             Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
@@ -185,7 +185,7 @@ private fun Root(vm: AppVm) {
 }
 
 private enum class Pane { FULL, LIST, SIDE }
-private data class Shown(val key: String, val tab: Tab?, val page: Page?, val pane: Pane)
+private data class Placed(val key: String, val tab: Tab?, val page: Page?, val pane: Pane)
 
 /**
  * The tab or the pages on screen. Every one is a direct child here, with its own key, in the one-column and in the
@@ -193,7 +193,7 @@ private data class Shown(val key: String, val tab: Tab?, val page: Page?, val pa
  * not sent yet, a search, its place in a list). What leaves stays for a moment under what comes, fading.
  */
 @Composable
-private fun Pages(vm: AppVm, now: List<Shown>, listWidth: Dp, gap: Dp) {
+private fun Pages(vm: AppVm, now: List<Placed>, listWidth: Dp, gap: Dp) {
     val holder = rememberSaveableStateHolder(); val bg = MaterialTheme.colorScheme.background
     val barInset = tabBarInset(); val listInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
     var last by remember { mutableStateOf(now) }; val out = remember { Animatable(1f) }; val started = remember { booleanArrayOf(false) }
