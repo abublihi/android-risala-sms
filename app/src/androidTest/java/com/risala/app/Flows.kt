@@ -135,7 +135,7 @@ class Flows {
                 h.ok("its new messages go straight to Private, silently", got.hidden && count(h, "address = '0500000073'") == 0)
                 val raw = runBlocking { st.dao.vaultMsgList(st.vault.hash(noura)) }
                 h.ok("stored text is unreadable", raw.isNotEmpty() && raw.none { "سرية" in String(it.data) })
-                h.vm { it.pick(Tab.PRIVATE) }; h.shot("16-private-locked"); h.desc("افتح بالبصمة")
+                h.vm { it.pick(Tab.PRIVATE) }; h.shot("16-private-locked"); runCatching { h.desc("افتح بالبصمة") } // the phone's own lock screen now covers the app, which then waits
                 Thread.sleep(2500); h.raw("17-unlock")
                 Seed.sh("input text 1234"); Seed.sh("input keyevent 66")
                 h.until("the private list", 25_000) { h.shows("نورة") }; h.shot("18-private-open")

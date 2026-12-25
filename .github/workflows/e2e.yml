@@ -50,7 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        screen: ${{ fromJSON(inputs.screens != '' && inputs.screens || '["tiny","flip-cover","small","fold-cover","phone","large","phone-land","fold-open","fold-open-land","tablet","tablet-land","tablet-large","android-10","android-15"]') }}
+        screen: ${{ fromJSON(inputs.screens != '' && inputs.screens || '["tiny","flip-cover","small","fold-cover","phone","full","large","phone-land","fold-open","fold-open-land","tablet","tablet-land","tablet-large","android-10","android-15"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

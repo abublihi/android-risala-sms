@@ -47,8 +47,8 @@ class Harness(val rule: ComposeTestRule, folder: String) {
         fun picture() = runCatching { inst.uiAutomation.takeScreenshot()?.copy(Bitmap.Config.ARGB_8888, false) }.getOrNull()
         var pic = picture()
         var issues = if (check) LayoutCheck.compose(rule, ctx, screen.width().toFloat(), screen.height().toFloat(), pic) else emptyList()
-        // A picture taken in the middle of a change shows nothing yet: look once more.
-        if (issues.any { it.kind == "unreadable" }) { Thread.sleep(1200); settle(); pic = picture(); issues = LayoutCheck.compose(rule, ctx, screen.width().toFloat(), screen.height().toFloat(), pic) }
+        // A picture taken in the middle of a change shows nothing yet, or a short notice lies over a text: look once more.
+        if (issues.any { it.kind == "unreadable" }) { runCatching { scenario.onActivity { ViewModelProvider(it)[AppVm::class.java].toast = null } }; Thread.sleep(1200); settle(); pic = picture(); issues = LayoutCheck.compose(rule, ctx, screen.width().toFloat(), screen.height().toFloat(), pic) }
         issues.distinctBy { it.kind + it.text }.forEach { if (it.fails) problems += "$name · $it" else shortened += "$name · $it" }
         if (pic != null) {
             val copy = pic.copy(Bitmap.Config.ARGB_8888, true); val c = Canvas(copy)

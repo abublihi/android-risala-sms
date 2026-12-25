@@ -9,13 +9,14 @@ APK=app/build/outputs/apk/debug/app-debug.apk
 TEST_APK=app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 
 # size in pixels, density in dpi (dp = px * 160 / dpi), font sizes, tests besides the walk (run at the first font size)
-MORE=""
+MORE=""; WALK=1
 case "$SCREEN" in
   tiny)           SIZE=640x1136;  DPI=320; FONTS="1.0 1.5" ;;                              # 320×568 dp, very small phone
   flip-cover)     SIZE=720x760;   DPI=320; FONTS="1.0 1.3" ;;                              # 360×380 dp, flip phone cover screen
   small)          SIZE=1080x1920; DPI=480; FONTS="1.0 1.5" ;;                              # 360×640 dp, small phone
   fold-cover)     SIZE=903x2315;  DPI=420; FONTS="1.0 1.5" ;;                              # 344×882 dp, foldable folded (narrow)
-  phone)          SIZE=1080x2340; DPI=440; FONTS="1.0 1.5"; MORE="Flows More Live Folds Bare Speed" ;;     # 393×851 dp, usual phone
+  phone)          SIZE=1080x2340; DPI=440; FONTS="1.0 1.5"; MORE="Flows More Live Folds Bare" ;;     # 393×851 dp, usual phone
+  full)           SIZE=1080x2340; DPI=440; FONTS="1.0"; WALK=0; MORE="Speed" ;;            # the usual phone with 100,000 messages
   large)          SIZE=1290x2796; DPI=480; FONTS="1.0 1.5" ;;                              # 430×932 dp, large phone
   phone-land)     SIZE=2340x1080; DPI=440; FONTS="1.0 1.3" ;;                              # 851×393 dp, phone on its side
   fold-open)      SIZE=1811x2176; DPI=420; FONTS="1.0 1.3"; MORE="Flows More Folds" ;;          # 690×829 dp, foldable unfolded
@@ -106,7 +107,7 @@ speed() { # opening, scrolling and memory with a full phone, on the app as peopl
 FIRST=1
 for FONT in $FONTS; do
   adb shell settings put system font_scale "$FONT"
-  run Walk "$SCREEN-font$FONT"
+  [ "$WALK" = 1 ] && run Walk "$SCREEN-font$FONT"
   if [ "$FIRST" = 1 ]; then
     for M in $MORE; do
       if [ "$M" = Speed ]; then speed "$SCREEN-font$FONT"; continue; fi
