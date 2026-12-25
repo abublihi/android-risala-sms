@@ -5,6 +5,7 @@
 - **The top of a tab is one line.** Search and filters open large when pressed.
 - **A touch near the bottom bar means the bar**, never the message under it.
 - **Pages are never moved inside the UI tree** (no `movableContentOf`): it stopped the app with "measure is called on a deactivated node". `Pages` in `App.kt` keeps each page in one place and only changes its bounds.
+- **Lists are asked to scroll** (`requestScrollToItem`), never scrolled at once from an effect: effects can run while the screen is being measured, and that stopped the app when pages changed fast.
 - **Ads are a tab**, not a second app.
 - **No moon or night background** anywhere in this app.
 - **Private chats are an extra**, off by default and explained in the guide: most people do not need them.

@@ -93,7 +93,8 @@ fun TabFrame(vm: AppVm, title: String, sub: String?, scope: String, filter: TabF
     // A list left at its top stays there when something new comes above, however many come at once.
     var atTop by remember { mutableStateOf(state.firstVisibleItemIndex == 0) }
     LaunchedEffect(state) { androidx.compose.runtime.snapshotFlow { state.isScrollInProgress }.collect { moving -> if (!moving) atTop = state.firstVisibleItemIndex == 0 } }
-    LaunchedEffect(top) { if (atTop) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) { state.scrollToItem(0) } }
+    // Asked for, not done at once: this can run while the screen is being measured, and measuring inside measuring stops the app.
+    LaunchedEffect(top) { if (atTop) state.requestScrollToItem(0) }
     Column(Modifier.fillMaxSize()) {
         if (!space.low) head()
         LazyColumn(Modifier.fillMaxSize(), state, contentPadding = PaddingValues(bottom = LocalBarInset.current)) {

@@ -148,7 +148,7 @@ class More {
             h.ok("restoring over the same messages adds nothing", runBlocking { Backup.read(st, u, "كلمة-سر1".toCharArray()) } == 0 && count() == n)
             cr.delete(Telephony.Sms.CONTENT_URI, null, null); runBlocking { st.sync() }; h.ok("messages deleted elsewhere leave the lists", runBlocking { st.dao.total() } == count(null, Telephony.Mms.CONTENT_URI), runBlocking { st.dao.total() })
             val back = runBlocking { Backup.read(st, u, "كلمة-سر1".toCharArray()) }; h.ok("every message comes back on a new phone", back == n && count() == n, "$back of $n"); f.delete()
-            h.ok("each conversation is in the list again", runBlocking { st.dao.threadOf(Norm.phoneKey(mum))?.let { st.dao.convIn(it) } } == 1, where(mum) + "; the other: " + where(fahad))
+            h.ok("each conversation is in the list again", runBlocking { st.dao.threadOf(Norm.phoneKey(mum))?.let { st.dao.convIn(it) } } == 2 /* among people, and in the list of everything */, where(mum) + "; the other: " + where(fahad))
         }
 
         // ---- another app deletes the newest message; the phone gives its number to the next one
@@ -168,7 +168,7 @@ class More {
             val all = count(); val his = runBlocking { st.dao.allOfThread(st.dao.threadOf(key)!!).count { !it.mms } }
             val t = runBlocking { st.dao.threadOf(key)!! }; h.vm { it.pick(Tab.ALL); it.open(Page(Page.Kind.THREAD, t, fahad)) }; h.desc("المزيد"); h.shot("18-chat-menu"); h.text("حذف المحادثة"); h.shot("18-delete-chat"); h.text("حذف")
             h.until("the conversation to go", 30_000) { count("thread_id = $t") == 0 }; h.ok("a conversation is deleted from the phone, pictures too", count(null, Telephony.Mms.CONTENT_URI) == 0)
-            h.ok("only that conversation is deleted", count() == all - his && runBlocking { st.dao.threadOf(Norm.phoneKey(mum))?.let { st.dao.convIn(it) } } == 1, "$all - $his = ${count()}; " + where(mum))
+            h.ok("only that conversation is deleted", count() == all - his && runBlocking { st.dao.threadOf(Norm.phoneKey(mum))?.let { st.dao.convIn(it) } } == 2 /* among people, and in the list of everything */, "$all - $his = ${count()}; " + where(mum))
         }
 
         // ---- the app's own lock

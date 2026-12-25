@@ -291,7 +291,7 @@ private fun PillNav(current: Tab, items: List<Tab>, modifier: Modifier, onPlace:
             ) {
                 CompositionLocalProvider(LocalContentColor provides tint) {
                     TabIcon(t)
-                    if (sel && room > 96.dp) FitText(name, fontSize = 14.sp, minSize = 9.sp, fontWeight = FontWeight.SemiBold, color = tint)
+                    if (sel && room > (62f + name.length * 5.2f * LocalDensity.current.fontScale).dp) FitText(name, fontSize = 14.sp, minSize = 9.sp, fontWeight = FontWeight.SemiBold, color = tint)
                 }
             }
         }

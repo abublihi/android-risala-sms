@@ -146,7 +146,7 @@ fun ThreadPage(vm: AppVm, thread: Long, address: String, jump: Long) {
 
     DisposableEffect(thread) { Visible.thread = thread; Notifier.clear(ctx, thread); onDispose { if (Visible.thread == thread) Visible.thread = null } }
     LaunchedEffect(thread, rows.itemCount) { st.markRead(thread) }
-    suspend fun goTo(id: Long) { val m = st.dao.get(id) ?: return; val i = st.dao.positionOf(thread, m.date, m.id); withContext(Dispatchers.Main.immediate) { list.scrollToItem(i) } }
+    suspend fun goTo(id: Long) { val m = st.dao.get(id) ?: return; val i = st.dao.positionOf(thread, m.date, m.id); withContext(Dispatchers.Main) { list.requestScrollToItem(i) } }
     LaunchedEffect(jump) { if (jump > 0) goTo(jump) }
     LaunchedEffect(q, finding) {
         hits = if (finding) Norm.query(q)?.let { st.dao.findIn(thread, it) } ?: emptyList() else emptyList(); at = 0

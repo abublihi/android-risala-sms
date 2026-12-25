@@ -89,7 +89,7 @@ fun LineBar(title: String, sub: String?, low: Boolean, actions: @Composable RowS
     val cs = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = if (low) 4.dp else 8.dp, bottom = if (low) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f)) {
-            FitText(title, Modifier.semantics { heading() }, fontSize = 24.sp, minSize = 13.sp, fontWeight = FontWeight.Bold, color = cs.primary, fontFamily = Amiri)
+            FitText(title, Modifier.semantics { heading() }, fontSize = 24.sp, minSize = 10.sp, fontWeight = FontWeight.Bold, color = cs.primary, fontFamily = Amiri)
             // Two dates that do not fit beside each other go one under the other.
             if (sub != null && !low) FitText(sub, fontSize = 12.5.sp, minSize = 10.5.sp, color = cs.onSurfaceVariant, then = listOf(FitStep(sub.replace(" · ", "\n"), 2, 10.sp), FitStep(sub, 3, 8.sp)))
         }
