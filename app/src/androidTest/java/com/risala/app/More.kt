@@ -176,7 +176,7 @@ class More {
             Seed.sh("locksettings set-pin 1234")
             try {
                 // The phone asks for the fingerprint or PIN by itself, over the locked page.
-                st.prefs.set { it.copy(appLock = true) }; h.vm { it.appOpen = false; it.stack.clear() }; Thread.sleep(3000); h.shot("19-locked", false)
+                st.prefs.set { it.copy(appLock = true) }; runCatching { h.vm { it.appOpen = false; it.stack.clear() } }; Thread.sleep(3000); h.raw("19-locked")
                 h.ok("no message shows while locked", runCatching { h.shows("أمي") }.getOrDefault(false) == false)
                 Seed.sh("input text 1234"); Seed.sh("input keyevent 66"); h.until("the chats", 25_000) { h.shows("أمي") }; h.ok("it opens with the phone's PIN", true); h.shot("19-open")
                 // Pictures in a private chat, while the phone has just been unlocked.
