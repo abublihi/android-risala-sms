@@ -81,34 +81,35 @@ fun BackButton(onBack: () -> Unit, icon: ImageVector = Ic.back, label: String? =
 }
 
 @Composable
-fun IconTileButton(icon: ImageVector, label: String, outlined: Boolean = false, onClick: () -> Unit) = BarTile(label, outlined, onClick) { Icon(icon, null, Modifier.size(22.dp)) }
+fun IconTileButton(icon: ImageVector, label: String, outlined: Boolean = false, on: Boolean = false, onClick: () -> Unit) = BarTile(label, outlined, on, onClick) { Icon(icon, null, Modifier.size(22.dp)) }
 
-/** Looks like a search field and opens the search page. */
+/** The top of a tab in one line: the title with a small line under it, and the buttons beside them. */
 @Composable
-fun SearchPill(hint: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun LineBar(title: String, sub: String?, low: Boolean, actions: @Composable RowScope.() -> Unit) {
     val cs = MaterialTheme.colorScheme
-    Row(
-        modifier.fillMaxWidth().padding(horizontal = 16.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp)).background(cs.surfaceContainerLowest).border(1.dp, cs.outlineVariant, RoundedCornerShape(24.dp))
-            .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Icon(Ic.search, null, Modifier.size(20.dp), tint = cs.onSurfaceVariant)
-        Text(hint, fontSize = 15.sp, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = if (low) 4.dp else 8.dp, bottom = if (low) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.weight(1f)) {
+            FitText(title, Modifier.semantics { heading() }, fontSize = 24.sp, minSize = 13.sp, fontWeight = FontWeight.Bold, color = cs.primary, fontFamily = Amiri)
+            // Two dates that do not fit beside each other go one under the other.
+            if (sub != null && !low) FitText(sub, fontSize = 12.5.sp, minSize = 10.5.sp, color = cs.onSurfaceVariant, then = listOf(FitStep(sub.replace(" · ", "\n"), 2, 10.sp), FitStep(sub, 3, 8.sp)))
+        }
+        actions()
     }
 }
 
 @Composable
-fun Pills(items: List<String>, chosen: Int, modifier: Modifier = Modifier, onPick: (Int) -> Unit) {
+fun Pills(items: List<String>, chosen: Int, modifier: Modifier = Modifier, big: Boolean = false, onPick: (Int) -> Unit) {
+    val r = RoundedCornerShape(if (big) 24.dp else 18.dp)
     val cs = MaterialTheme.colorScheme
-    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(if (big) 8.dp else 6.dp)) {
         items.forEachIndexed { i, x ->
             val on = i == chosen
             Box(
-                Modifier.heightIn(min = 36.dp).clip(RoundedCornerShape(18.dp)).background(if (on) cs.primaryContainer else Color.Transparent)
-                    .border(1.dp, if (on) cs.primaryContainer else cs.outlineVariant, RoundedCornerShape(18.dp)).clickable(role = Role.Tab) { onPick(i) }
-                    .semantics { selected = on }.padding(horizontal = 14.dp, vertical = 6.dp),
+                Modifier.heightIn(min = if (big) 48.dp else 36.dp).clip(r).background(if (on) cs.primaryContainer else Color.Transparent)
+                    .border(1.dp, if (on) cs.primaryContainer else cs.outlineVariant, r).clickable(role = Role.Tab) { onPick(i) }
+                    .semantics { selected = on }.padding(horizontal = if (big) 18.dp else 14.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(x, fontSize = 13.5.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = if (on) cs.onPrimaryContainer else cs.onSurfaceVariant, maxLines = 1) }
+            ) { Text(x, fontSize = if (big) 15.sp else 13.5.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, color = if (on) cs.onPrimaryContainer else cs.onSurfaceVariant, maxLines = 1) }
         }
     }
 }
@@ -168,17 +169,17 @@ fun Tag(text: String, bg: Color, fg: Color) {
 @Composable
 fun PersonRow(
     address: String, title: String, time: String?, text: AnnotatedString, bold: Boolean = false, first: Boolean = false, size: Dp = 52.dp, chosen: Boolean = false,
-    end: (@Composable () -> Unit)? = null, onLong: (() -> Unit)? = null, onClick: () -> Unit,
+    lead: (@Composable () -> Unit)? = null, quiet: Boolean = false, end: (@Composable () -> Unit)? = null, onLong: (() -> Unit)? = null, onClick: () -> Unit,
 ) {
     val cs = MaterialTheme.colorScheme
     Box(Modifier.fillMaxWidth().then(if (chosen) Modifier.padding(horizontal = 6.dp).clip(RoundedCornerShape(20.dp)).background(cs.surfaceVariant) else Modifier)) {
         val px = if (chosen) 10.dp else 16.dp
         if (!first && !chosen) Box(Modifier.align(Alignment.TopStart).padding(start = px + size + 14.dp, end = px).fillMaxWidth().height(1.dp).background(cs.outlineVariant))
         Row(Modifier.fillMaxWidth().combinedClickable(onLongClick = onLong, onClick = onClick).padding(horizontal = px, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Avatar(address, size)
+            if (lead != null) lead() else Avatar(address, size)
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(title, Modifier.weight(1f), fontSize = 16.5.sp, lineHeight = 23.sp, fontWeight = if (bold) FontWeight.Bold else FontWeight.SemiBold, color = cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(title, Modifier.weight(1f), fontSize = 16.5.sp, lineHeight = 23.sp, fontWeight = if (bold) FontWeight.Bold else if (quiet) FontWeight.Medium else FontWeight.SemiBold, color = if (quiet) cs.onSurfaceVariant else cs.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (time != null && '\n' !in time) Text(time, fontSize = 12.5.sp, lineHeight = 18.sp, fontWeight = if (bold) FontWeight.SemiBold else FontWeight.Normal, color = if (bold) cs.primary else cs.onSurfaceVariant, maxLines = 1)
                 }
                 Row(Modifier.heightIn(min = 22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

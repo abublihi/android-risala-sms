@@ -55,7 +55,28 @@ class Flows {
         h.vm { it.stack.clear() }
 
         // ---- search with a filter
-        h.step("06-search") { if (!h.has("ابحث في كل الرسائل")) h.text("ابحث عن اسم أو كلمة أو رقم"); h.typeInto("ابحث في كل الرسائل", "السباك"); h.until("a hit by name") { h.shows("أبو سعد السباك") } }
+        // ---- everything in one place, and a touch near the bar that means the bar
+        h.step("05-all") {
+            h.vm { it.stack.clear(); it.pick(Tab.ALL) }; h.until("people, companies and codes together") { h.shows("أمي") && h.shows("AlBank") && h.has("نسخ الرمز") }
+            val cats = runBlocking { (st.dao.convs(2).load(androidx.paging.PagingSource.LoadParams.Refresh(null, 500, false)) as androidx.paging.PagingSource.LoadResult.Page).data }
+            h.ok("one row for each sender, the newest first", cats.map { it.threadId }.toSet().size == cats.size && cats.zipWithNext().all { (a, b) -> a.date >= b.date }, cats.size)
+            h.ok("people, companies, codes and ads are all in it", cats.map { it.cat }.toSet().containsAll(listOf(0, 1, 2, 3)), cats.map { it.cat }.toSet())
+            val kinds = runBlocking { (st.dao.companies(0).load(androidx.paging.PagingSource.LoadParams.Refresh(null, 500, false)) as androidx.paging.PagingSource.LoadResult.Page).data }.associate { it.address to it.kind }
+            h.ok("companies are grouped by what they are", kinds["AlBank"] == com.risala.app.core.Company.BANK && kinds["Shipping"] == com.risala.app.core.Company.DELIVERY && kinds["Electric"] == com.risala.app.core.Company.BILLS && kinds["Clinic"] == com.risala.app.core.Company.OTHER, kinds)
+        }
+        if (h.screen.width() / h.dm.density < 600) for ((name, tab) in listOf("الرموز" to Tab.CODES, "الشركات" to Tab.COMPANIES, "الإعلانات" to Tab.ADS)) h.step("05-near-" + tab.name.lowercase(), false) {
+            h.vm { it.stack.clear(); it.pick(Tab.ALL) }
+            fun box(d: String) = rule.onAllNodesWithContentDescription(d).fetchSemanticsNodes().last().boundsInRoot
+            fun touch(x: Float, y: Float) { rule.onAllNodes(androidx.compose.ui.test.isRoot())[0].performTouchInput { down(androidx.compose.ui.geometry.Offset(x, y)); up() }; h.settle() }
+            val b = box(name); val dp = h.dm.density
+            for ((where, y) in listOf("above" to b.top - 20 * dp, "below" to b.bottom + 12 * dp)) {
+                h.vm { it.pick(Tab.ALL) }; touch(b.center.x, y)
+                h.ok("a touch $where «$name» opens it, not a message", h.vm { it.tab } == tab && h.vm { it.stack.isEmpty() }, h.vm { it.tab.name + " " + it.stack.size })
+            }
+            h.vm { it.pick(Tab.ALL) }; val n = box("رسالة جديدة"); touch(n.center.x, n.top - 10 * dp); h.ok("a touch above the new-message button opens it", h.vm { it.stack.lastOrNull()?.kind } == Page.Kind.NEW)
+        }
+        h.vm { it.stack.clear(); it.pick(Tab.ALL) }
+        h.step("06-search") { if (!h.has("ابحث في كل الرسائل")) h.desc("بحث"); h.typeInto("ابحث في كل الرسائل", "السباك"); h.until("a hit by name") { h.shows("أبو سعد السباك") } }
         h.vm { it.stack.clear() }
 
         // ---- cleaning: all chosen, one taken out, the rest deleted
@@ -89,7 +110,7 @@ class Flows {
         runBlocking { st.block("0551112233"); val a = st.receive("0551112233", "http://x.top/1 ادفع", System.currentTimeMillis(), 0, -1); h.ok("a blocked sender is silent", a.msg?.cat == Cat.BLOCKED.id && a.msg?.read == true) }
         runBlocking { h.ok("blocked messages wait for the user", st.autoClean(System.currentTimeMillis() + 60L * 24 * 3_600_000).let { _ -> st.dao.lastIn(st.dao.threadOf(com.risala.app.core.Norm.phoneKey("0551112233"))!!) != null }) }
         h.step("10-blocked") { h.vm { it.open(Page(Page.Kind.BLOCKED)) } }
-        h.vm { it.stack.clear(); it.pick(Tab.CHATS) }
+        h.vm { it.stack.clear(); it.pick(Tab.ALL) }
 
         // ---- a message for later
         h.step("11-new") { h.desc("رسالة جديدة"); h.typeInto("اسم أو رقم", "فهد"); h.until("the contact") { h.shows("0500000018") }; h.text("0500000018", true) }
@@ -113,7 +134,7 @@ class Flows {
                 val raw = runBlocking { st.dao.vaultMsgList(st.vault.hash(noura)) }
                 h.ok("stored text is unreadable", raw.isNotEmpty() && raw.none { "سرية" in String(it.data) })
                 h.vm { it.pick(Tab.PRIVATE) }; h.shot("16-private-locked"); h.desc("افتح بالبصمة")
-                Thread.sleep(2500); h.shot("17-unlock", false)
+                Thread.sleep(2500); h.raw("17-unlock")
                 Seed.sh("input text 1234"); Seed.sh("input keyevent 66")
                 h.until("the private list", 25_000) { h.shows("نورة") }; h.shot("18-private-open")
                 h.text("نورة"); h.until("the message") { h.shows("رسالة سرية جديدة") }; h.shot("19-private-chat")

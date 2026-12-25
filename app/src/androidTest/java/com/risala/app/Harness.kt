@@ -61,6 +61,9 @@ class Harness(val rule: ComposeTestRule, folder: String) {
         }
     }
 
+    /** A picture without waiting for the app, for when another screen covers it. */
+    fun raw(name: String) { Thread.sleep(500); runCatching { inst.uiAutomation.takeScreenshot()?.let { b -> File(out, "$name.jpg").outputStream().use { b.copy(Bitmap.Config.ARGB_8888, false).compress(Bitmap.CompressFormat.JPEG, 70, it) } } } }
+
     fun step(name: String, picture: Boolean = true, block: () -> Unit) {
         runCatching {
             try { block() } catch (e: Exception) { if (generateSequence<Throwable>(e) { it.cause }.none { it.message?.contains("multithreaded access") == true }) throw e; notes += "tried again: $name"; Thread.sleep(500); rule.waitForIdle(); block() }

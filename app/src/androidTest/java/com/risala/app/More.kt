@@ -49,10 +49,10 @@ class More {
         cr.delete(Telephony.Sms.CONTENT_URI, null, null); Seed.people(h.ctx)
         st.prefs.indexed = false; st.prefs.set { it.copy(onboarded = true, language = 1, theme = 1) }; runBlocking { st.contacts.load(); st.sync() }
         h.scenario = ActivityScenario.launch(MainActivity::class.java)
-        for (t in listOf(Tab.CHATS, Tab.SERVICES, Tab.CODES, Tab.ADS)) h.step("01-empty-" + t.name.lowercase()) { h.vm { it.pick(t) } }
+        for (t in listOf(Tab.ALL, Tab.COMPANIES, Tab.CODES, Tab.ADS)) h.step("01-empty-" + t.name.lowercase()) { h.vm { it.pick(t) } }
         h.step("02-empty-clean") { h.vm { it.open(Page(Page.Kind.CLEAN)) } }
         h.step("03-empty-old-codes") { h.vm { it.open(Page(Page.Kind.CLEAN_LIST, a = "CODES")) } }
-        h.vm { it.endCleaning(); it.stack.clear(); it.pick(Tab.CHATS) }
+        h.vm { it.endCleaning(); it.stack.clear(); it.pick(Tab.ALL) }
 
         // ---- first message ever, a long one, one with only emoji
         val long = "السلام عليكم، هذه رسالة طويلة جدًا لنتأكد أن الهاتف يقسمها ويرسلها كاملة. ".repeat(9).trim()
@@ -166,7 +166,7 @@ class More {
         // ---- deleting a whole conversation, with its pictures
         h.step("18-delete-chat", false) {
             val all = count(); val his = runBlocking { st.dao.allOfThread(st.dao.threadOf(key)!!).count { !it.mms } }
-            val t = runBlocking { st.dao.threadOf(key)!! }; h.vm { it.pick(Tab.CHATS); it.open(Page(Page.Kind.THREAD, t, fahad)) }; h.desc("المزيد"); h.shot("18-chat-menu"); h.text("حذف المحادثة"); h.shot("18-delete-chat"); h.text("حذف")
+            val t = runBlocking { st.dao.threadOf(key)!! }; h.vm { it.pick(Tab.ALL); it.open(Page(Page.Kind.THREAD, t, fahad)) }; h.desc("المزيد"); h.shot("18-chat-menu"); h.text("حذف المحادثة"); h.shot("18-delete-chat"); h.text("حذف")
             h.until("the conversation to go", 30_000) { count("thread_id = $t") == 0 }; h.ok("a conversation is deleted from the phone, pictures too", count(null, Telephony.Mms.CONTENT_URI) == 0)
             h.ok("only that conversation is deleted", count() == all - his && runBlocking { st.dao.threadOf(Norm.phoneKey(mum))?.let { st.dao.convIn(it) } } == 1, "$all - $his = ${count()}; " + where(mum))
         }
@@ -191,7 +191,7 @@ class More {
                 val hash = st.vault.hash(nk); h.vm { it.privateOpen = true; it.pick(Tab.PRIVATE); it.privateOpen = true; it.stack.add(Page(Page.Kind.PRIVATE_THREAD, a = hash)) }; h.until("the private picture's text") { h.shows("بعد النقل") }; Thread.sleep(1500); h.shot("20-private-picture")
                 h.ok("moving back brings the pictures too", runBlocking { st.makePublic(hash) } && mms() == m0 + 2 && count("address = '$noura'") == texts && dir.listFiles()!!.isEmpty(), "${mms()} of ${m0 + 2}")
                 h.ok("and they can be seen", runBlocking { st.dao.allOfThread(st.dao.threadOf(nk)!!).filter { it.media != null }.all { m -> st.bytes(Att.read(m.media).first().uri)?.size == pic.size } })
-                st.prefs.set { it.copy(privateOn = false) }; h.vm { it.pick(Tab.CHATS) }
+                st.prefs.set { it.copy(privateOn = false) }; h.vm { it.pick(Tab.ALL) }
             } finally { Seed.sh("locksettings clear --old 1234") }
             h.vm { it.appOpen = false }; h.until("the chats without a screen lock") { h.shows("أمي") }; h.ok("the app opens when the phone no longer has a lock", true); st.prefs.set { it.copy(appLock = false) }
         }

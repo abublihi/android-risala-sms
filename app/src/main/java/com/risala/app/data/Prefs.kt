@@ -58,6 +58,8 @@ class Prefs private constructor(ctx: Context) {
         _s.value = n
     }
 
+    /** Which shape the list rows were last built in; an older one is built again. */
+    var rows: Int get() = p.getInt("rows", 1); set(v) = p.edit().putInt("rows", v).apply()
     /** True once every message on the phone has been copied into the index. */
     var indexed: Boolean get() = p.getBoolean("indexed", false); set(v) = p.edit().putBoolean("indexed", v).apply()
 

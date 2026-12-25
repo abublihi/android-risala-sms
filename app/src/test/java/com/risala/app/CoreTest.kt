@@ -22,6 +22,17 @@ class CoreTest {
     private val sorter = Classifier(TextModel.read(File("src/main/assets/model.bin").inputStream()))
     private fun rows(name: String) = File("src/test/resources/$name.tsv").readLines().filter { it.isNotBlank() && !it.startsWith("#") }.map { it.split("\t") }
 
+    @Test fun companies() {
+        fun kind(name: String, vararg texts: String) = com.risala.app.core.Company.run { byName(name) ?: byTexts(texts.toList()) }
+        for (n in listOf("AlRajhiBank", "SNB-AlAhli", "alinma", "stc pay", "D360 Bank", "بنك الرياض", "Tamara")) assertEquals(n, 1, kind(n))
+        for (n in listOf("SMSA", "Aramex", "noon", "HungerStation", "سمسا")) assertEquals(n, 2, kind(n))
+        for (n in listOf("Absher", "MOH", "Tawakkalna", "ZATCA", "أبشر", "وزارة الصحة")) assertEquals(n, 3, kind(n))
+        for (n in listOf("STC", "Mobily", "Zain", "شركة الكهرباء")) assertEquals(n, 4, kind(n))
+        assertEquals(1, kind("Pay99", "شراء بمبلغ 20 ريال", "تم إيداع مبلغ 300 ريال")); assertEquals(2, kind("Go", "طلبك مع المندوب"))
+        assertEquals(4, kind("Home", "صدرت فاتورتك لهذا الشهر")); assertEquals(3, kind("Info", "رخصتك تنتهي بعد ٣٠ يومًا")); assertEquals(9, kind("Clinic", "تذكير: موعدك يوم الأحد"))
+        assertEquals(9, kind("Zainab Salon", "أهلًا بك"))
+    }
+
     /** The share of right answers on hand-written messages, and what matters more: nothing important is up for automatic deletion. */
     @Test fun sorting() {
         val floor = mapOf("messages" to 0.97, "messages2" to 0.92, "messages3" to 0.85)

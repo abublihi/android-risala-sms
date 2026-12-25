@@ -14,6 +14,7 @@ import androidx.room.withTransaction
 import androidx.sqlite.db.SimpleSQLiteQuery
 import com.risala.app.core.Cat
 import com.risala.app.core.Classifier
+import com.risala.app.core.Company
 import com.risala.app.core.Flag
 import com.risala.app.core.Norm
 import com.risala.app.core.TextModel
@@ -92,6 +93,7 @@ class Store private constructor(val ctx: Context) {
             if (!has(Manifest.permission.READ_SMS)) return@withContext
             if (contacts.all.value.isEmpty()) contacts.load()
             val first = !prefs.indexed
+            if (prefs.rows < 2) { if (!first) rebuild(dao.threads()); prefs.rows = 2 }
             val read = runCatching { syncSms(first) }.onFailure { android.util.Log.w("Risala", "reading texts stopped: ${it.javaClass.simpleName}") }
             runCatching { syncMms() }.onFailure { android.util.Log.w("Risala", "reading picture messages stopped: ${it.javaClass.simpleName}") }
             // Stopped half way: the next opening goes on from there, with its progress shown.
@@ -198,18 +200,24 @@ class Store private constructor(val ctx: Context) {
 
     private val chats = listOf(Cat.PERSONAL.id, Cat.SCAM.id)
     private val services = listOf(Cat.SERVICE.id)
+    private val all = listOf(Cat.PERSONAL.id, Cat.SERVICE.id, Cat.CODE.id, Cat.AD.id, Cat.SCAM.id)
+    /** An ad never asks for attention in the list of everything. */
+    private val loud = all - Cat.AD.id
 
     suspend fun rebuild(threads: Collection<Long>) {
         for (part in threads.chunked(100)) db.withTransaction {
             val rows = ArrayList<Conv>()
             for (t in part) {
                 dao.dropConv(t)
-                for ((tab, cats) in listOf(0 to chats, 1 to services)) {
+                var kind = 0
+                for ((tab, cats) in listOf(2 to all, 0 to chats, 1 to services)) {
                     val m = dao.last(t, cats) ?: continue
+                    val known = contacts.find(m.address) != null
+                    if (tab == 2 && !known) kind = Company.byName(m.address) ?: dao.companyTexts(t).let { if (it.isEmpty()) Company.OTHER else Company.byTexts(it) }
                     // A bank's thread is not a chat because the user once answered it: a chat needs a message of its own.
-                    if (tab == 0 && m.mine && dao.last(t, services) != null && contacts.find(m.address) == null) continue
+                    if (tab == 0 && m.mine && dao.last(t, services) != null && !known) continue
                     val k = m.key
-                    rows += Conv(t, tab, m.address, k, m.body.take(140).replace('\n', ' '), m.date, m.mine, m.status, dao.unread(t, cats), m.cat == Cat.SCAM.id, m.media != null, m.id, contacts.find(m.address) != null)
+                    rows += Conv(t, tab, m.address, k, m.body.take(140).replace('\n', ' '), m.date, m.mine, m.status, dao.unread(t, if (tab == 2) loud else cats), m.cat == Cat.SCAM.id, m.media != null, m.id, known, m.cat, m.code, if (kind == 0) Company.OTHER else kind)
                 }
             }
             if (rows.isNotEmpty()) dao.putConv(rows)
@@ -327,7 +335,7 @@ class Store private constructor(val ctx: Context) {
             runCatching { ctx.contentResolver.update(Telephony.Mms.CONTENT_URI, cv, "thread_id = $thread AND read = 0", null) }
         }
     }
-    suspend fun markCatRead(cat: Cat) = withContext(Dispatchers.IO) { dao.markCatRead(cat.id) }
+    suspend fun markCatRead(cat: Cat) = withContext(Dispatchers.IO) { val ts = dao.threadsUnread(cat.id); if (ts.isNotEmpty()) { dao.markCatRead(cat.id); rebuild(ts) } }
 
     suspend fun delete(list: List<IdProv>) = withContext(Dispatchers.IO) {
         for (part in list.chunked(200)) {

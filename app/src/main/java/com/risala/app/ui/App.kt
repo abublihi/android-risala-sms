@@ -1,5 +1,17 @@
 package com.risala.app.ui
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.risala.app.core.Cat
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.key
+import androidx.compose.runtime.SideEffect
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.animation.core.Animatable
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -124,18 +136,22 @@ private fun Toast(vm: AppVm) {
 
 private fun tabs(privateOn: Boolean) = if (privateOn) Tab.entries else Tab.entries.filter { it != Tab.PRIVATE }
 
+/** Where a kind of message belongs, in words. */
+@Composable
+fun catName(c: Cat): String { val l = LocalLang.current; return when (c) { Cat.PERSONAL -> l.t("People", "الأشخاص"); Cat.SERVICE -> tabName(Tab.COMPANIES); Cat.CODE -> tabName(Tab.CODES); Cat.AD -> tabName(Tab.ADS); Cat.SCAM -> l.t("Suspicious", "مشبوهة"); Cat.BLOCKED -> l.t("Blocked", "المحظورة") } }
+
 @Composable
 fun tabName(t: Tab): String { val l = LocalLang.current; return when (t) {
-    Tab.CHATS -> l.t("Chats", "المحادثات"); Tab.SERVICES -> l.t("Services", "الخدمات"); Tab.CODES -> l.t("Codes", "الرموز"); Tab.ADS -> l.t("Ads", "الإعلانات"); Tab.PRIVATE -> l.t("Private", "الخاصة")
+    Tab.ALL -> l.t("All", "الكل"); Tab.COMPANIES -> l.t("Companies", "الشركات"); Tab.CODES -> l.t("Codes", "الرموز"); Tab.ADS -> l.t("Ads", "الإعلانات"); Tab.PRIVATE -> l.t("Private", "الخاصة")
 } }
-private fun tabIcon(t: Tab): ImageVector = when (t) { Tab.CHATS -> Ic.chat; Tab.SERVICES -> Ic.services; Tab.CODES -> Ic.key; Tab.ADS -> Ic.horn; Tab.PRIVATE -> Ic.lock }
+private fun tabIcon(t: Tab): ImageVector = when (t) { Tab.ALL -> Ic.inbox; Tab.COMPANIES -> Ic.company; Tab.CODES -> Ic.key; Tab.ADS -> Ic.horn; Tab.PRIVATE -> Ic.lock }
 
 @Composable
 private fun Root(vm: AppVm) {
     val cs = MaterialTheme.colorScheme
     val fold = rememberFold()
     val density = LocalDensity.current
-    BackHandler(enabled = vm.stack.isNotEmpty() || vm.tab != Tab.CHATS) { if (vm.stack.isNotEmpty()) vm.back() else vm.pick(Tab.CHATS) }
+    BackHandler(enabled = vm.stack.isNotEmpty() || vm.tab != Tab.ALL) { if (vm.stack.isNotEmpty()) vm.back() else vm.pick(Tab.ALL) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val split = fold != null && (fold.isSeparating || fold.state == FoldingFeature.State.HALF_OPENED)
         val foldX = if (split && fold!!.orientation == FoldingFeature.Orientation.VERTICAL) fold.bounds.left to fold.bounds.right else null
@@ -144,58 +160,66 @@ private fun Root(vm: AppVm) {
         val laptopChat = foldY != null && vm.stack.lastOrNull()?.kind.let { it == Page.Kind.THREAD || it == Page.Kind.PRIVATE_THREAD }
         val wide = !laptopChat && (maxWidth >= 600.dp || (foldX != null && maxWidth >= 480.dp))
         val space = Space(wide, maxHeight < 480.dp, foldX, foldY)
-        val holder = rememberSaveableStateHolder()
-        // A page keeps all it holds (text not sent yet, a search, its place in a list) when the phone is opened or
-        // folded and the page moves between the one-column and the two-column layout.
-        val moving = remember { HashMap<String, @Composable (Page) -> Unit>() }
-        val page: @Composable (Page) -> Unit = { p ->
-            val key = p.toString()
-            moving.getOrPut(key) { androidx.compose.runtime.movableContentOf { q: Page -> holder.SaveableStateProvider(key) { PageView(vm, q) } } }(p)
+        val full = maxWidth; val fullPx = constraints.maxWidth; val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+        // The list ends exactly at the fold, whichever side it is on.
+        val listWidth: Dp = (if (foldX != null) with(density) { (if (rtl) fullPx - foldX.second else foldX.first).toDp() - RAIL } else (full * 0.4f).coerceIn(272.dp, 420.dp)).coerceAtLeast(200.dp)
+        val gap: Dp = (if (foldX != null) with(density) { (foldX.second - foldX.first).toDp() } else 0.dp).coerceAtLeast(1.dp)
+        val top = vm.stack.lastOrNull(); val tab = Shown("tab${vm.tab}", vm.tab, null, if (wide) Pane.LIST else Pane.FULL)
+        val now: List<Shown> = if (!wide) listOf(if (top == null) tab else Shown(top.toString(), null, top, Pane.FULL)) else {
+            val list = vm.stack.lastOrNull { it.kind.list }
+            val side = top?.takeIf { !it.kind.list } ?: vm.stack.lastOrNull { !it.kind.list }?.takeIf { p -> vm.stack.indexOf(p) > vm.stack.indexOfLast { it.kind.list } }
+            listOfNotNull(if (list != null) Shown(list.toString(), null, list, Pane.LIST) else tab, side?.let { Shown(it.toString(), null, it, Pane.SIDE) })
         }
-        val tabs = remember { Tab.entries.associateWith { t -> androidx.compose.runtime.movableContentOf { holder.SaveableStateProvider("tab$t") { TabView(vm, t) } } } }
-        val tabView: @Composable (Tab) -> Unit = { t -> tabs.getValue(t)() }
-        LaunchedEffect(vm.stack.size) { val open = vm.stack.map { it.toString() }.toSet(); if (moving.size > 12) moving.keys.retainAll(open) }
-        val full = maxWidth; val fullPx = constraints.maxWidth
         CompositionLocalProvider(LocalSpace provides space) {
-            if (!wide) {
-                val top = vm.stack.lastOrNull()
-                AnimatedContent(
-                    top, label = "page",
-                    transitionSpec = {
-                        if (targetState != null && initialState == null) (fadeIn(tween(220)) + scaleIn(tween(260, easing = FastOutSlowInEasing), 0.94f)) togetherWith fadeOut(tween(120))
-                        else fadeIn(tween(200)) togetherWith fadeOut(tween(140))
-                    },
-                ) { p ->
-                    Box(Modifier.fillMaxSize().background(cs.background).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-                        if (p != null) page(p)
-                        else Tabs(vm, tabView)
-                    }
+            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
+                if (wide) {
+                    Rail(vm)
+                    Box(Modifier.padding(start = RAIL + listWidth).width(gap).fillMaxHeight().background(if (gap > 1.dp) cs.background else cs.outlineVariant))
+                    if (now.size == 1) Box(Modifier.padding(start = RAIL + listWidth + gap).fillMaxSize()) { SidePlaceholder(vm.tab) }
                 }
-            } else Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-                val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-                Rail(vm)
-                // The list ends exactly at the fold, whichever side it is on.
-                val listWidth: Dp = if (foldX != null) with(density) { (if (rtl) fullPx - foldX.second else foldX.first).toDp() - RAIL } else (full * 0.4f).coerceIn(272.dp, 420.dp)
-                val gap: Dp = if (foldX != null) with(density) { (foldX.second - foldX.first).toDp() } else 0.dp
-                val list = vm.stack.lastOrNull { it.kind.list }
-                val side = vm.stack.lastOrNull()?.takeIf { !it.kind.list } ?: vm.stack.lastOrNull { !it.kind.list }?.takeIf { p -> vm.stack.indexOf(p) > vm.stack.indexOfLast { it.kind.list } }
-                Box(Modifier.width(listWidth.coerceAtLeast(200.dp)).fillMaxHeight()) {
-                    CompositionLocalProvider(LocalBarInset provides WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp) {
-                        if (list != null) page(list) else tabView(vm.tab)
-                    }
+                Pages(vm, now, listWidth, gap)
+                androidx.compose.animation.AnimatedVisibility(!wide && top == null, Modifier.fillMaxSize(), fadeIn(tween(200)), fadeOut(tween(100))) { BottomBar(vm) }
+            }
+        }
+    }
+}
+
+private enum class Pane { FULL, LIST, SIDE }
+private data class Shown(val key: String, val tab: Tab?, val page: Page?, val pane: Pane)
+
+/**
+ * The tab or the pages on screen. Every one is a direct child here, with its own key, in the one-column and in the
+ * two-column layout alike: when the phone is opened or folded only its place changes, and it keeps all it holds (text
+ * not sent yet, a search, its place in a list). What leaves stays for a moment under what comes, fading.
+ */
+@Composable
+private fun Pages(vm: AppVm, now: List<Shown>, listWidth: Dp, gap: Dp) {
+    val holder = rememberSaveableStateHolder(); val bg = MaterialTheme.colorScheme.background
+    val barInset = tabBarInset(); val listInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
+    var last by remember { mutableStateOf(now) }; val out = remember { Animatable(1f) }; val started = remember { booleanArrayOf(false) }
+    LaunchedEffect(now) { if (now != last) { out.snapTo(0f); out.animateTo(1f, tween(140)); last = now } }
+    val leaving = last.filter { l -> now.none { it.key == l.key } && (l.pane == Pane.FULL) == (now[0].pane == Pane.FULL) }
+    for (s in leaving + now) key(s.key) {
+        val come = remember { Animatable(if (started[0]) 0f else 1f) }
+        LaunchedEffect(Unit) { come.animateTo(1f, tween(if (s.page != null) 220 else 200, easing = FastOutSlowInEasing)) }
+        val gone = s in leaving
+        Box(
+            Modifier.then(when (s.pane) { Pane.FULL -> Modifier.fillMaxSize(); Pane.LIST -> Modifier.padding(start = RAIL).width(listWidth).fillMaxHeight(); Pane.SIDE -> Modifier.padding(start = RAIL + listWidth + gap).fillMaxSize() })
+                .graphicsLayer {
+                    alpha = if (gone) (if (out.isRunning) 1f - out.value else 1f) else come.value
+                    if (s.page != null && s.pane == Pane.FULL && !gone) { val k = 0.94f + 0.06f * come.value; scaleX = k; scaleY = k }
                 }
-                Box(Modifier.width(gap.coerceAtLeast(1.dp)).fillMaxHeight().background(if (gap > 1.dp) cs.background else cs.outlineVariant))
-                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
-                    AnimatedContent(side, label = "side", transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(120)) }) { p ->
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                            if (p == null) SidePlaceholder(vm.tab)
-                            else Box(Modifier.widthIn(max = 720.dp).fillMaxSize()) { page(p) }
-                        }
-                    }
+                .background(bg).pointerInput(Unit) { }, // nothing under it is touched through it
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            Box(if (s.pane == Pane.SIDE) Modifier.widthIn(max = 720.dp).fillMaxSize() else Modifier.fillMaxSize()) {
+                CompositionLocalProvider(LocalBarInset provides when { s.pane == Pane.LIST -> listInset; s.tab != null -> barInset; else -> 0.dp }) {
+                    holder.SaveableStateProvider(s.key) { if (s.tab != null) TabView(vm, s.tab) else if (s.page != null) PageView(vm, s.page) }
                 }
             }
         }
     }
+    SideEffect { started[0] = true }
 }
 
 @Composable
@@ -204,22 +228,35 @@ private fun SidePlaceholder(t: Tab) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Empty(tabIcon(t), l.t("Choose a message to read it here", "اختر رسالة لقراءتها هنا")) }
 }
 
+private val BAR = 64.dp
+/** How far above the floating bar a touch still means the bar and not the message under it. */
+private val REACH = 18.dp
+
 @Composable
-private fun Tabs(vm: AppVm, tabView: @Composable (Tab) -> Unit) {
-    val cs = MaterialTheme.colorScheme; val low = LocalSpace.current.low
-    val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val barHeight = 64.dp
-    val inset = barHeight + 24.dp + nav.coerceAtLeast(8.dp)
+private fun barGap(): Dp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding().coerceAtLeast(8.dp) + if (LocalSpace.current.low) 2.dp else 8.dp
+
+/** What a list leaves free at its end, so its last row can be read and touched. */
+@Composable
+private fun tabBarInset(): Dp = BAR + REACH + 8.dp + barGap()
+
+/** The floating bar with the tabs and the button of a new message. All around them a touch goes to the nearest one. */
+@Composable
+private fun BottomBar(vm: AppVm) {
+    val cs = MaterialTheme.colorScheme; val gap = barGap(); val items = tabs(LocalSettings.current.privateOn)
+    val at = remember { HashMap<Tab?, Pair<Float, Float>>() } // where each one is, from left to right; null: the new message
+    val add = { vm.open(Page(Page.Kind.NEW)) }; var left by remember { mutableStateOf(0f) }
     Box(Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalBarInset provides inset) {
-            AnimatedContent(vm.tab, label = "tab", transitionSpec = { (fadeIn(tween(210, delayMillis = 60)) + slideInVertically(tween(210, delayMillis = 60)) { 24 }) togetherWith fadeOut(tween(90)) }) { t ->
-                tabView(t)
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(tabBarInset()).background(Brush.verticalGradient(0f to cs.background.copy(alpha = 0f), 0.45f to cs.background.copy(alpha = 0.85f), 1f to cs.background)))
+        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(BAR + REACH + gap).onGloballyPositioned { left = it.positionInRoot().x }.pointerInput(items) {
+            detectTapGestures { o ->
+                val x = left + o.x
+                val near = at.filterKeys { it == null || it in items }.minByOrNull { (_, r) -> if (x < r.first) r.first - x else if (x > r.second) x - r.second else 0f } ?: return@detectTapGestures
+                near.key?.let(vm::pick) ?: add()
             }
-        }
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(inset + 8.dp).background(Brush.verticalGradient(0f to cs.background.copy(alpha = 0f), 0.45f to cs.background.copy(alpha = 0.85f), 1f to cs.background)))
-        Row(Modifier.align(Alignment.BottomCenter).padding(horizontal = 14.dp).padding(bottom = nav.coerceAtLeast(8.dp) + if (low) 2.dp else 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PillNav(vm.tab, tabs(LocalSettings.current.privateOn), Modifier.weight(1f), vm::pick)
-            AddButton(barHeight) { vm.open(Page(Page.Kind.NEW)) }
+        })
+        Row(Modifier.align(Alignment.BottomCenter).padding(horizontal = 14.dp).padding(bottom = gap), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PillNav(vm.tab, items, Modifier.weight(1f), { t, a, b -> at[t] = a to b }, vm::pick)
+            Box(Modifier.onGloballyPositioned { val b = it.boundsInRoot(); at[null] = b.left to b.right }) { AddButton(BAR, add) }
         }
     }
 }
@@ -234,7 +271,7 @@ private fun AddButton(size: Dp, onClick: () -> Unit) {
 
 /** The floating bar of the calendar app: the chosen tab shows its name in a mint capsule. */
 @Composable
-private fun PillNav(current: Tab, items: List<Tab>, modifier: Modifier, onPick: (Tab) -> Unit) = BoxWithConstraints(modifier) {
+private fun PillNav(current: Tab, items: List<Tab>, modifier: Modifier, onPlace: (Tab, Float, Float) -> Unit, onPick: (Tab) -> Unit) = BoxWithConstraints(modifier) {
     val cs = MaterialTheme.colorScheme
     // The other icons keep their size and their touch room; the name takes what is left, and goes when that is too little.
     val room = maxWidth - 16.dp - 40.dp * (items.size - 1)
@@ -248,7 +285,7 @@ private fun PillNav(current: Tab, items: List<Tab>, modifier: Modifier, onPick: 
             val tint by animateColorAsState(if (sel) cs.onPrimaryContainer else cs.onSurfaceVariant, tween(250), label = "tint")
             val bg by animateColorAsState(if (sel) cs.primaryContainer else cs.primaryContainer.copy(alpha = 0f), tween(250), label = "bg")
             Row(
-                Modifier.then(if (sel) Modifier.widthIn(max = room.coerceIn(44.dp, 170.dp)) else Modifier.weight(1f)).height(48.dp).clip(RoundedCornerShape(24.dp)).background(bg).clickable { onPick(t) }
+                Modifier.then(if (sel) Modifier.widthIn(max = room.coerceIn(44.dp, 170.dp)) else Modifier.weight(1f)).onGloballyPositioned { val b = it.boundsInRoot(); onPlace(t, b.left, b.right) }.height(48.dp).clip(RoundedCornerShape(24.dp)).background(bg).clickable { onPick(t) }
                     .semantics(mergeDescendants = true) { contentDescription = name; role = Role.Tab; selected = sel }.padding(horizontal = if (sel) (if (items.size > 4 || room < 120.dp) 10.dp else 15.dp) else 0.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
@@ -265,7 +302,7 @@ private fun PillNav(current: Tab, items: List<Tab>, modifier: Modifier, onPick: 
 @Composable
 private fun TabIcon(t: Tab) {
     val st = LocalStore.current
-    val n by remember(t) { when (t) { Tab.CHATS -> st.dao.unreadConvs(0); Tab.SERVICES -> st.dao.unreadConvs(1); Tab.CODES -> st.dao.unreadIn(2); Tab.PRIVATE -> st.dao.vaultUnread(); Tab.ADS -> kotlinx.coroutines.flow.flowOf(0) } }.collectAsState(0)
+    val n by remember(t) { when (t) { Tab.ALL -> st.dao.unreadConvs(2); Tab.COMPANIES -> st.dao.unreadConvs(1); Tab.CODES -> st.dao.unreadIn(2); Tab.PRIVATE -> st.dao.vaultUnread(); Tab.ADS -> kotlinx.coroutines.flow.flowOf(0) } }.collectAsState(0)
     Box {
         Icon(tabIcon(t), null, Modifier.size(24.dp))
         if (n > 0) Box(Modifier.align(Alignment.TopEnd).size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
@@ -302,7 +339,7 @@ private fun Rail(vm: AppVm) {
 
 @Composable
 private fun TabView(vm: AppVm, t: Tab) = when (t) {
-    Tab.CHATS -> ChatsTab(vm); Tab.SERVICES -> ServicesTab(vm); Tab.CODES -> CodesTab(vm); Tab.ADS -> AdsTab(vm); Tab.PRIVATE -> PrivateTab(vm)
+    Tab.ALL -> AllTab(vm); Tab.COMPANIES -> CompaniesTab(vm); Tab.CODES -> CodesTab(vm); Tab.ADS -> AdsTab(vm); Tab.PRIVATE -> PrivateTab(vm)
 }
 
 @Composable

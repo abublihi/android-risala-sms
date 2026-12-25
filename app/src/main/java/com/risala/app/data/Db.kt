@@ -59,11 +59,13 @@ data class Msg(
 @Entity(tableName = "msg_fts")
 data class MsgFts(@ColumnInfo(name = "idx") val idx: String)
 
-/** The newest message of each conversation, ready for the lists. tab 0: chats, 1: services. */
+/** The newest message of each sender, ready for the lists. tab 0: people, 1: companies, 2: everything in one place. */
 @Entity(tableName = "conv", primaryKeys = ["threadId", "tab"], indices = [Index("tab", "date")])
 data class Conv(
     val threadId: Long, val tab: Int, val address: String, val key: String, val snippet: String, val date: Long,
     val mine: Boolean, val status: Int, val unread: Int, val scam: Boolean, val media: Boolean, val lastId: Long, val known: Boolean,
+    /** The kind of the newest message ([com.risala.app.core.Cat]), its code if it is one, and what the company is ([com.risala.app.core.Company]). */
+    val cat: Int, val code: String?, val kind: Int,
 )
 
 /** What the user decided for a sender by moving or blocking a message. */
@@ -91,6 +93,8 @@ interface MsgDao {
     @Query("SELECT * FROM conv WHERE tab = :tab ORDER BY date DESC") fun convs(tab: Int): PagingSource<Int, Conv>
     @Query("SELECT * FROM conv WHERE tab = :tab AND unread > 0 ORDER BY date DESC") fun convsUnread(tab: Int): PagingSource<Int, Conv>
     @Query("SELECT * FROM conv WHERE tab = :tab AND known = 0 ORDER BY date DESC") fun convsUnknown(tab: Int): PagingSource<Int, Conv>
+    @Query("SELECT * FROM conv WHERE tab = 1 AND (:kind = 0 OR kind = :kind) ORDER BY kind, date DESC") fun companies(kind: Int): PagingSource<Int, Conv>
+    @Query("SELECT kind AS cat, COUNT(*) AS n FROM conv WHERE tab = 1 GROUP BY kind ORDER BY kind") fun companyKinds(): Flow<List<CatCount>>
     @Query("SELECT * FROM conv WHERE tab = 0 AND scam = 0 ORDER BY date DESC LIMIT :n") fun recent(n: Int): Flow<List<Conv>>
     @Query("SELECT COUNT(*) FROM conv WHERE tab = :tab AND known = 0") fun unknownConvs(tab: Int): Flow<Int>
     @Query("SELECT COUNT(*) FROM conv WHERE tab = :tab AND unread > 0") fun unreadConvs(tab: Int): Flow<Int>
@@ -152,6 +156,8 @@ interface MsgDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun putConv(c: List<Conv>)
     @Query("SELECT * FROM msg WHERE threadId = :t AND cat IN (:cats) ORDER BY date DESC, id DESC LIMIT 1") suspend fun last(t: Long, cats: List<Int>): Msg?
     @Query("SELECT COUNT(*) FROM msg WHERE threadId = :t AND cat IN (:cats) AND read = 0 AND mine = 0") suspend fun unread(t: Long, cats: List<Int>): Int
+    @Query("SELECT body FROM msg WHERE threadId = :t AND cat = 1 AND mine = 0 ORDER BY date DESC LIMIT 20") suspend fun companyTexts(t: Long): List<String>
+    @Query("SELECT DISTINCT threadId FROM msg WHERE cat = :cat AND read = 0") suspend fun threadsUnread(cat: Int): List<Long>
     @Query("SELECT DISTINCT threadId FROM msg") suspend fun threads(): List<Long>
 
     // ---- rules and scheduled messages
@@ -184,14 +190,20 @@ interface MsgDao {
 
 @Database(
     entities = [Msg::class, MsgFts::class, Conv::class, Rule::class, Sched::class, VaultKey::class, VaultThread::class, VaultMsg::class],
-    version = 1, exportSchema = false,
+    version = 2, exportSchema = false,
 )
 abstract class Db : RoomDatabase() {
     abstract fun dao(): MsgDao
     companion object {
+        /** The list rows learned the kind of their message; Store fills them in at the next reading. */
+        private val ROWS = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE conv ADD COLUMN cat INTEGER NOT NULL DEFAULT 0"); db.execSQL("ALTER TABLE conv ADD COLUMN code TEXT"); db.execSQL("ALTER TABLE conv ADD COLUMN kind INTEGER NOT NULL DEFAULT 0")
+            }
+        }
         @Volatile private var inst: Db? = null
         fun get(ctx: Context): Db = inst ?: synchronized(this) {
-            inst ?: Room.databaseBuilder(ctx.applicationContext, Db::class.java, "risala.db").build().also { inst = it }
+            inst ?: Room.databaseBuilder(ctx.applicationContext, Db::class.java, "risala.db").addMigrations(ROWS).build().also { inst = it }
         }
     }
 }

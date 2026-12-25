@@ -23,7 +23,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
 
-enum class Tab { CHATS, SERVICES, CODES, ADS, PRIVATE }
+/** The first tab holds every message; the others one kind each. */
+enum class Tab { ALL, CODES, COMPANIES, ADS, PRIVATE }
 
 /** A page opened over the tabs. [list] pages take the list's place on wide screens; the others open beside it. */
 data class Page(val kind: Kind, val id: Long = 0, val a: String = "", val b: String = "") {
@@ -32,7 +33,7 @@ data class Page(val kind: Kind, val id: Long = 0, val a: String = "", val b: Str
 
 class AppVm(app: Application) : AndroidViewModel(app) {
     val store = Store.get(app)
-    var tab by mutableStateOf(Tab.CHATS)
+    var tab by mutableStateOf(Tab.ALL)
     val stack = mutableStateListOf<Page>()
     /** The app lock and the private chats are open until the app leaves the screen. */
     var appOpen by mutableStateOf(false)
@@ -54,11 +55,14 @@ class AppVm(app: Application) : AndroidViewModel(app) {
     private fun <T : Any> pages(size: Int = 40, holes: Boolean = false, src: () -> PagingSource<Int, T>): Flow<PagingData<T>> =
         Pager(PagingConfig(pageSize = size, prefetchDistance = size, initialLoadSize = size * 2, enablePlaceholders = holes, jumpThreshold = if (holes) size * 4 else Int.MIN_VALUE), pagingSourceFactory = src).flow.cachedIn(viewModelScope)
 
-    /** 0 all, 1 unread, 2 not in the contacts */
-    val chatFilter = MutableStateFlow(0)
+    /** 0 everything, 1 people, 2 unread, 3 people who are not in the contacts */
+    val filter = MutableStateFlow(0); var filterOpen by mutableStateOf(false)
+    /** One group of companies, 0 for all ([com.risala.app.core.Company]) */
+    val kind = MutableStateFlow(0); var kindOpen by mutableStateOf(false)
     @OptIn(ExperimentalCoroutinesApi::class)
-    val chats: Flow<PagingData<Conv>> = chatFilter.flatMapLatest { f -> pages { when (f) { 1 -> store.dao.convsUnread(0); 2 -> store.dao.convsUnknown(0); else -> store.dao.convs(0) } } }.cachedIn(viewModelScope)
-    val services: Flow<PagingData<Conv>> = pages { store.dao.convs(1) }
+    val all: Flow<PagingData<Conv>> = filter.flatMapLatest { f -> pages { when (f) { 1 -> store.dao.convs(0); 2 -> store.dao.convsUnread(2); 3 -> store.dao.convsUnknown(0); else -> store.dao.convs(2) } } }.cachedIn(viewModelScope)
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val companies: Flow<PagingData<Conv>> = kind.flatMapLatest { k -> pages { store.dao.companies(k) } }.cachedIn(viewModelScope)
     private val opened = System.currentTimeMillis()
     val codes: Flow<PagingData<Msg>> = pages { store.dao.codesNow(opened - Store.DAY) }
     val ads: Flow<PagingData<Msg>> = pages { store.dao.adsNow(opened - 7 * Store.DAY) }

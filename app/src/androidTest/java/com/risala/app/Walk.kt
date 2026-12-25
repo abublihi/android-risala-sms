@@ -41,11 +41,13 @@ class Walk {
             h.step("$p-00-start-clean-on") { h.text(if (lang == 1) "رموز التحقق" else "Codes"); h.text(if (lang == 1) "الإعلانات" else "Ads") }
             h.ok("the user turns both on", st.prefs.now.codesAuto && st.prefs.now.adsAuto); st.prefs.set { it.copy(codesAuto = false, adsAuto = false) }
             st.prefs.set { it.copy(onboarded = true) }
-            fun page(name: String, x: Page?, tab: Tab = Tab.CHATS) = h.step("$p-$name") { h.vm { v -> v.tab = tab; v.stack.clear(); if (x != null) v.stack.add(x) } }
+            fun page(name: String, x: Page?, tab: Tab = Tab.ALL) = h.step("$p-$name") { h.vm { v -> v.tab = tab; v.stack.clear(); if (x != null) v.stack.add(x) } }
             fun scrolled(name: String) = h.step("$p-$name") { rule.onAllNodes(isRoot())[0].performTouchInput { swipeUp(height * 0.75f, height * 0.2f, 500) } }
             page("01-chats", null); scrolled("01-chats-2")
             st.prefs.set { it.copy(dates = 1) }; page("01-chats-hijri", null); st.prefs.set { it.copy(dates = 2) }; page("01-chats-gregorian", null); st.prefs.set { it.copy(dates = 0) }
-            page("02-services", null, Tab.SERVICES); page("03-codes", null, Tab.CODES); page("04-ads", null, Tab.ADS)
+            h.step("$p-01-filter") { h.desc(if (lang == 1) "تصفية" else "Filter") }; h.step("$p-01-people") { h.text(if (lang == 1) "الأشخاص" else "People") }; h.vm { v -> v.filter.value = 0; v.filterOpen = false }
+            h.step("$p-01-more") { h.desc(if (lang == 1) "المزيد: التنظيف والإعدادات" else "More: clean up and settings") }; runCatching { androidx.test.espresso.Espresso.pressBackUnconditionally() }; h.settle()
+            page("02-companies", null, Tab.COMPANIES); scrolled("02-companies-2"); page("03-codes", null, Tab.CODES); page("04-ads", null, Tab.ADS)
             page("05-chat", Page(Page.Kind.THREAD, mum, "+966500000045")); page("06-bank", Page(Page.Kind.THREAD, bank, "AlBank")); page("07-suspicious", Page(Page.Kind.THREAD, scam, "0551112233"))
             page("08-new", Page(Page.Kind.NEW))
             // The sheets that come up from the bottom.

@@ -1,6 +1,10 @@
 # Decisions
 
 - **Flat list with pictures of contacts** for the main page. The first version (cards) was dropped.
+- **Everything is on the first page**, newest first, one row for each sender. Codes, companies and ads have tabs of their own; people are a filter, because few people chat by SMS now.
+- **The top of a tab is one line.** Search and filters open large when pressed.
+- **A touch near the bottom bar means the bar**, never the message under it.
+- **Pages are never moved inside the UI tree** (no `movableContentOf`): it stopped the app with "measure is called on a deactivated node". `Pages` in `App.kt` keeps each page in one place and only changes its bounds.
 - **Ads are a tab**, not a second app.
 - **No moon or night background** anywhere in this app.
 - **Private chats are an extra**, off by default and explained in the guide: most people do not need them.

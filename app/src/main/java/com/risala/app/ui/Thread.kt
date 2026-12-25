@@ -298,7 +298,7 @@ private fun FileCard(a: com.risala.app.data.Att, fg: Color) {
     val locked = a.uri.startsWith("vault:"); var note by remember { mutableStateOf<String?>(null) }
     Row(Modifier.padding(vertical = 5.dp).clip(RoundedCornerShape(14.dp)).background(cs.surfaceVariant).clickable(role = Role.Button, onClickLabel = l.t("Open", "فتح")) {
         // Opening hands the file to another app, so a private one has to leave the private chats first.
-        if (locked) note = l.t("Move the chat back to Chats to open it", "أعد المحادثة إلى القائمة لفتحه")
+        if (locked) note = l.t("Move the chat out of Private to open it", "أعد المحادثة إلى القائمة لفتحه")
         else scope.launch { if (!com.risala.app.sms.Mms.open(ctx, st.bytes(a.uri), a.type)) note = l.t("No app on this phone opens it", "لا يوجد في هاتفك تطبيق يفتحه") }
     }.padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Icon(Ic.file, null, Modifier.size(24.dp), tint = cs.primary)
@@ -342,9 +342,9 @@ fun FindBar(address: String?, q: String, onChange: (String) -> Unit, hint: Strin
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         BackButton(onClose)
-        Row(Modifier.weight(1f).heightIn(min = 50.dp).clip(RoundedCornerShape(26.dp)).background(cs.surfaceContainerLowest).border(2.dp, cs.primary, RoundedCornerShape(26.dp)).padding(start = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.weight(1f).heightIn(min = if (address == null) 56.dp else 50.dp).clip(RoundedCornerShape(28.dp)).background(cs.surfaceContainerLowest).border(2.dp, cs.primary, RoundedCornerShape(28.dp)).padding(start = 14.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (address != null) Avatar(address, 28.dp)
-            Field(q, onChange, hint ?: l.t("Search this chat", "ابحث في المحادثة"), Modifier.weight(1f).padding(vertical = 8.dp).focusRequester(focus), 16, single = true)
+            Field(q, onChange, hint ?: l.t("Search this chat", "ابحث في المحادثة"), Modifier.weight(1f).padding(vertical = 8.dp).focusRequester(focus), if (address == null) 18 else 16, single = true)
             if (q.isNotEmpty()) BackButton({ onChange("") }, Ic.close, l.t("Clear", "مسح"))
         }
     }
@@ -489,9 +489,9 @@ fun ThreadMenu(vm: AppVm, thread: Long, address: String, here: Cat?, onClose: ()
             1 -> {
                 SheetTitle(l.t("Move to", "نقل إلى"))
                 Text(l.t("The next messages from this sender go there too.", "تذهب إليه الرسائل القادمة من هذا المرسل أيضًا."), Modifier.padding(horizontal = 6.dp).padding(bottom = 12.dp), fontSize = 14.sp, lineHeight = 22.sp, color = cs.onSurfaceVariant)
-                DCard { listOf(Cat.PERSONAL to Tab.CHATS, Cat.SERVICE to Tab.SERVICES, Cat.AD to Tab.ADS).filter { it.first != here }.forEach { (c, tab) ->
-                    val name = tabName(tab)
-                    MenuRow(when (c) { Cat.PERSONAL -> Ic.chat; Cat.SERVICE -> Ic.services; else -> Ic.horn }, name) { st.launch { st.move(address, c) }; vm.toast = l.t("Moved to $name", "نُقلت إلى $name"); onClose() }
+                DCard { listOf(Cat.PERSONAL, Cat.SERVICE, Cat.AD).filter { it != here }.forEach { c ->
+                    val name = catName(c)
+                    MenuRow(when (c) { Cat.PERSONAL -> Ic.chat; Cat.SERVICE -> Ic.company; else -> Ic.horn }, name) { st.launch { st.move(address, c) }; vm.toast = l.t("Moved to $name", "نُقلت إلى $name"); onClose() }
                 } }
             }
             2 -> {

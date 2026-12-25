@@ -4,7 +4,7 @@
 
 ## المزايا
 
-- **كل نوع في مكانه**: المحادثات، والخدمات (البنوك والفواتير والتوصيل)، والرموز، والإعلانات. الترتيب يتم داخل الهاتف وقت وصول الرسالة، ورسائل جهات اتصالك تبقى في المحادثات دائمًا.
+- **كل رسائلك في مكان واحد**: الصفحة الأولى فيها كل شيء، الأحدث فوق. وبعدها الرموز لحالها، والشركات مجمّعة (بنوك، توصيل، جهات حكومية، فواتير واتصالات)، والإعلانات. الترتيب يتم داخل الهاتف وقت وصول الرسالة، والمحادثات مع الأشخاص بضغطة من التصفية.
 - **حذف تلقائي (اختياري)**: رموز التحقق بعد ٢٤ ساعة، والإعلانات بعد ٧ أيام، أو المدة التي تختارها. مطفأ من الأساس، وتختاره أنت في أول تشغيل أو من الإعدادات. يشمل ما يصل بعد تشغيله فقط، ولا يحذف إلا ما كان واضحًا، ولا يمس ما ميّزته بنجمة.
 - **تنظيف القديم**: تُجمع الرموز أو الإعلانات القديمة في قائمة واحدة محددة كلها، تستثني منها ما تريد وتحذف الباقي.
 - **بحث** في كل الرسائل باسم أو كلمة أو رقم أو تاريخ أو نوع، ويفهم اختلاف كتابة الهمزات والتشكيل. وبحث داخل المحادثة نفسها.
@@ -20,7 +20,7 @@
 
 An Android text-messages app that is tidy, fast, and does not have the internet permission at all.
 
-- Messages are sorted on the phone into Chats, Services, Codes and Ads. Your contacts always stay in Chats.
+- Every message is on the first page, newest first; then codes alone, companies in groups (banks, deliveries, government, bills), and ads. The sorting happens on the phone. People have a filter of their own.
 - Optional automatic deletion, off until you turn it on in the first run or in Settings: codes after 24 hours and ads after 7 days, or the time you choose. Only ones that arrive after you turn it on, only clear ones, and never starred ones.
 - Clean-up gathers old codes or ads in one list, all selected; take out what you want to keep and delete the rest.
 - Search everywhere or inside a chat. Choose the SIM by its company name. Send later by Hijri or Gregorian date; a waiting message shows above the chats and can be sent now or cancelled.

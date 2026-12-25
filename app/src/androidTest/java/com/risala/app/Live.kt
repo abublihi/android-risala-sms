@@ -41,7 +41,7 @@ class Live {
             UiDevice.getInstance(h.inst).openNotification(); Thread.sleep(2500); h.shot("02-notifications", false); UiDevice.getInstance(h.inst).pressBack(); Thread.sleep(800)
         }
         h.step("03-codes") { h.vm { it.pick(com.risala.app.ui.Tab.CODES) }; h.until("the new code") { h.shows("٧٣٩ ١٠٤") } }
-        h.step("04-chats") { h.vm { it.pick(com.risala.app.ui.Tab.CHATS) } }
+        h.step("04-chats") { h.vm { it.pick(com.risala.app.ui.Tab.ALL) } }
         h.finish()
     }
 }

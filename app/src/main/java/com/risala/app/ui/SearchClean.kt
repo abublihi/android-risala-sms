@@ -95,7 +95,7 @@ fun SearchPage(vm: AppVm, start: String) {
     val counts by produceState(emptyMap<Int, Int>(), find) { value = if (find.empty) emptyMap() else { delay(150); withContext(Dispatchers.IO) { st.searchCounts(find) } } }
     val rows = vm.found.collectAsLazyPagingItems()
     fun total(i: Int) = SCOPES[i]?.sumOf { counts[it] ?: 0 } ?: counts.values.sum()
-    val names = listOf(l.t("All", "الكل"), tabName(Tab.CHATS), tabName(Tab.SERVICES), tabName(Tab.CODES), tabName(Tab.ADS))
+    val names = listOf(l.t("All", "الكل"), catName(Cat.PERSONAL), catName(Cat.SERVICE), tabName(Tab.CODES), tabName(Tab.ADS))
 
     Column(Modifier.fillMaxSize().imePadding()) {
         FindBar(null, q, { q = it }, l.t("Search all messages", "ابحث في كل الرسائل")) { vm.back() }

@@ -59,7 +59,17 @@ class Folds {
                 Seed.sh("wm size $s"); Thread.sleep(2500); h.settle(); h.ok("$n: the search is still there", h.shows("جبت الخبز"))
             }
         } finally { Seed.sh("wm size $size"); Thread.sleep(1500) }
-        h.step("11-tabs") { h.vm { it.pick(Tab.SERVICES) } }
+        // Pages opened, closed and turned faster than they can appear: nothing may stop the app.
+        h.step("11-hurry") {
+            val bank = runBlocking { st.dao.threadOf("albank")!! }; val pages = listOf(chat, Page(Page.Kind.SEARCH), Page(Page.Kind.THREAD, bank, "AlBank"), Page(Page.Kind.NEW), Page(Page.Kind.SETTINGS), Page(Page.Kind.CLEAN_LIST, a = "CODES"))
+            try { for (i in 0 until 120) {
+                h.scenario.onActivity { a -> val v = androidx.lifecycle.ViewModelProvider(a)[com.risala.app.ui.AppVm::class.java]; when (i % 4) { 0 -> v.open(pages[i / 4 % pages.size], h.screen.width() / h.dm.density >= 600); 1 -> if (i % 8 == 1) v.back(); 2 -> v.pick(Tab.entries[i / 4 % 4]); else -> v.stack.clear() } }
+                if (i % 30 == 29) Seed.sh("wm size ${if (i % 60 == 29) other else size}")
+                Thread.sleep(listOf(15L, 40L, 90L, 160L)[i % 4])
+            } } finally { Seed.sh("wm size $size"); Thread.sleep(2000) }
+            h.vm { it.pick(Tab.ALL) }; h.until("the list") { h.shows("أمي") }
+        }
+        h.step("11-tabs") { h.vm { it.pick(Tab.COMPANIES) } }
         h.finish()
     }
 }

@@ -58,7 +58,7 @@ run() { # run <class> <label>
   local NAME LOG; NAME=$(echo "$1" | tr '[:upper:]' '[:lower:]'); LOG="e2e-out/$2-$NAME.log"
   echo "::group::$2 $1"
   prepare "$1"; adb logcat -b crash -c
-  timeout 1500 adb shell am instrument -w -r -e class "$PKG.$1" -e label "$2" "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > "$LOG" 2>&1
+  timeout "$([ "$1" = Full ] && echo 2700 || echo 1500)" adb shell am instrument -w -r -e class "$PKG.$1" -e label "$2" "$PKG.test/androidx.test.runner.AndroidJUnitRunner" > "$LOG" 2>&1
   tail -30 "$LOG"
   mkdir -p "e2e-out/$2/$NAME"
   adb pull "/sdcard/Android/data/$PKG/files/e2e/$2/$NAME/." "e2e-out/$2/$NAME/" >/dev/null 2>&1 || true

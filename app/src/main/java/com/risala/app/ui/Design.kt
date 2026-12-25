@@ -130,6 +130,10 @@ object Ic {
     val eye = line("eye", "M12 5.5c-5 0-8 4.5-9 6.5 1 2 4 6.5 9 6.5s8-4.5 9-6.5c-1-2-4-6.5-9-6.5zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z")
     val block = line("block", "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM5.7 5.7l12.6 12.6")
     val shot = line("shot", "M7 3h10v18H7zM11 18h2")
+    val inbox = line("inbox", "M4 13l2.5-7.5A2 2 0 0 1 8.4 4h7.2a2 2 0 0 1 1.9 1.5L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 13h4.5l1.5 3h4l1.500-3H20")
+    val company = line("company", "M4 20V6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14M14 10h4a2 2 0 0 1 2 2v8M3 20h18M7.5 8h3M7.5 12h3M7.5 16h3")
+    val gov = line("gov", "M4 20h16M5 9h14L12 4zM7 9v8M12 9v8M17 9v8")
+    val tune = line("tune", "M4 7h16M7 12h10M10 17h4")
     val broom = line("broom", "M19.5 4.5L13 11M9.5 9.500l5 5M9.5 9.5C7 10.5 5 12.5 3.5 16l4.5 4.5c3.5-1.5 5.5-3.5 6.5-6M6.5 14.5l3 3")
     val horn = line("horn", "M4 10v4h3l9 4.5v-13L7 10zM19 9.5a4 4 0 0 1 0 5M8 14l1.2 5h2.3L10.5 15.2")
     val image = line("image", "M4 5h16v14H4zM8.5 10.5a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6zM4 17l5-4 3 2.5 4-4 4 3.5")
@@ -194,10 +198,10 @@ fun DDivider() {
 
 /** Rounded square holding a line icon; mint by default, grey for neutral rows. */
 @Composable
-fun IconTile(icon: ImageVector, bg: Color? = null, fg: Color? = null, size: Dp = 40.dp, iconSize: Dp = 20.dp) {
+fun IconTile(icon: ImageVector, bg: Color? = null, fg: Color? = null, size: Dp = 40.dp, iconSize: Dp = size / 2) {
     val cs = MaterialTheme.colorScheme
     Box(
-        Modifier.size(size).clip(RoundedCornerShape(14.dp)).background(bg ?: cs.primaryContainer),
+        Modifier.size(size).clip(RoundedCornerShape(if (size > 48.dp) 17.dp else 14.dp)).background(bg ?: cs.primaryContainer),
         contentAlignment = Alignment.Center,
     ) { Icon(icon, contentDescription = null, tint = fg ?: cs.onPrimaryContainer, modifier = Modifier.size(iconSize)) }
 }
@@ -437,20 +441,20 @@ fun DChip(text: String, bg: Color, fg: Color, icon: ImageVector? = null, modifie
 
 /** Square 44 dp action button of the app bar: grey tile, or outlined in the accent. */
 @Composable
-fun BarTile(description: String, outlined: Boolean = false, onClick: () -> Unit, content: @Composable () -> Unit) {
+fun BarTile(description: String, outlined: Boolean = false, on: Boolean = false, onClick: () -> Unit, content: @Composable () -> Unit) {
     val cs = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(15.dp)
     Box(
         Modifier
             .size(44.dp)
             .clip(shape)
-            .then(if (outlined) Modifier.border(1.5.dp, cs.primary, shape) else Modifier.background(cs.surfaceVariant))
+            .then(if (outlined) Modifier.border(1.5.dp, cs.primary, shape) else Modifier.background(if (on) cs.primaryContainer else cs.surfaceVariant))
             .clickable(onClickLabel = description, onClick = onClick)
             .androidxSemantics(description),
         contentAlignment = Alignment.Center,
     ) {
         androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.material3.LocalContentColor provides (if (outlined) cs.primary else cs.onSurface),
+            androidx.compose.material3.LocalContentColor provides (if (outlined) cs.primary else if (on) cs.onPrimaryContainer else cs.onSurface),
         ) { content() }
     }
 }

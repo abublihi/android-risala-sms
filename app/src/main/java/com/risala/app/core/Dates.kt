@@ -47,6 +47,8 @@ data class Lang(val arabic: Boolean, val hijri: Boolean = true, val both: Boolea
     private fun dayOne(d: LocalDate, h: Boolean) = if (h) Hijri.of(d).let { "${num(it.day)} ${hMonth(it.month)} (${num(it.month)})" } else "${num(d.dayOfMonth)} ${gMonth(d.monthValue)} (${num(d.monthValue)})"
     /** Under the title of the first tab. */
     fun head(d: LocalDate) = dow(d) + " " + if (both) day(d) else full(d)
+    /** The same in few words, beside the buttons at the top. */
+    fun headShort(d: LocalDate) = dow(d) + " " + if (both) copy(hijri = true).short(d) + " · " + copy(hijri = false).short(d) else short(d)
     fun other(d: LocalDate) = if (hijri) gregFull(d) else hijriFull(d)
     fun short(d: LocalDate, year: Boolean = false): String =
         if (hijri) Hijri.of(d).let { "${num(it.day)} ${hMonth(it.month)}" + if (year) " ${num(it.year)}" else "" }

@@ -35,9 +35,9 @@ object Notifier {
         val nm = st.ctx.getSystemService(NotificationManager::class.java) ?: return
         val l = st.prefs.now.lang
         fun ch(id: String, name: String, level: Int) = nm.createNotificationChannel(NotificationChannel(id, name, level).apply { lockscreenVisibility = Notification.VISIBILITY_PRIVATE })
-        ch(CHATS, l.t("Chats", "المحادثات"), NotificationManager.IMPORTANCE_HIGH)
+        ch(CHATS, l.t("People", "الأشخاص"), NotificationManager.IMPORTANCE_HIGH)
         ch(CODES, l.t("Codes", "الرموز"), NotificationManager.IMPORTANCE_HIGH)
-        ch(SERVICES, l.t("Services", "الخدمات"), NotificationManager.IMPORTANCE_DEFAULT)
+        ch(SERVICES, l.t("Companies", "الشركات"), NotificationManager.IMPORTANCE_DEFAULT)
         ch(BAD, l.t("Suspicious messages", "الرسائل المشبوهة"), NotificationManager.IMPORTANCE_LOW)
     }
 
