@@ -64,6 +64,11 @@ class Flows {
             val kinds = runBlocking { (st.dao.companies(0).load(androidx.paging.PagingSource.LoadParams.Refresh(null, 500, false)) as androidx.paging.PagingSource.LoadResult.Page).data }.associate { it.address to it.kind }
             h.ok("companies are grouped by what they are", kinds["AlBank"] == com.risala.app.core.Company.BANK && kinds["Shipping"] == com.risala.app.core.Company.DELIVERY && kinds["Electric"] == com.risala.app.core.Company.BILLS && kinds["Clinic"] == com.risala.app.core.Company.OTHER, kinds)
         }
+        h.step("05-filter-top", false) {
+            h.vm { it.pick(Tab.ALL); it.filterOpen = true }; rule.onAllNodes(androidx.compose.ui.test.isRoot())[0].performTouchInput { down(androidx.compose.ui.geometry.Offset(width * 0.4f, height * 0.7f)); repeat(8) { moveBy(androidx.compose.ui.geometry.Offset(0f, -height * 0.06f)) }; up() }; h.settle()
+            for ((f, first) in listOf(1 to "أمي", 0 to "AlBank")) { h.vm { it.filter.value = f }; h.until("the first row of filter $f") { h.shows(first) } }
+            h.vm { it.filter.value = 0; it.filterOpen = false }; h.ok("another filter starts at its top", true)
+        }
         if (h.screen.width() / h.dm.density < 600) for ((name, tab) in listOf("الرموز" to Tab.CODES, "الشركات" to Tab.COMPANIES, "الإعلانات" to Tab.ADS)) h.step("05-near-" + tab.name.lowercase(), false) {
             h.vm { it.stack.clear(); it.pick(Tab.ALL) }
             fun box(d: String) = rule.onAllNodesWithContentDescription(d).fetchSemanticsNodes().last().boundsInRoot

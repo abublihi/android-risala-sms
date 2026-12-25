@@ -4,7 +4,8 @@
 - **Everything is on the first page**, newest first, one row for each sender. Codes, companies and ads have tabs of their own; people are a filter, because few people chat by SMS now.
 - **The top of a tab is one line.** Search and filters open large when pressed.
 - **A touch near the bottom bar means the bar**, never the message under it.
-- **Pages are never moved inside the UI tree** (no `movableContentOf`): it stopped the app with "measure is called on a deactivated node". `Pages` in `App.kt` keeps each page in one place and only changes its bounds.
+- **Pages stay in one place in the UI tree** (`Pages` in `App.kt`): opening or folding the phone only changes their bounds, so they keep what they hold.
+- **Compose 1.7.4 or newer.** Older ones can stop the app in a list with "measure is called on a deactivated node".
 - **Lists are asked to scroll** (`requestScrollToItem`), never scrolled at once from an effect: effects can run while the screen is being measured, and that stopped the app when pages changed fast.
 - **Ads are a tab**, not a second app.
 - **No moon or night background** anywhere in this app.

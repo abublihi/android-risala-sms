@@ -69,7 +69,7 @@ class TabFilter(val open: Boolean, val onToggle: () -> Unit, val content: @Compo
 
 /** A tab: one line at the top with everything in it, so the list gets the screen. On very low screens it scrolls away too. */
 @Composable
-fun TabFrame(vm: AppVm, title: String, sub: String?, scope: String, filter: TabFilter? = null, state: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(), top: Any? = null, body: LazyListScope.() -> Unit) {
+fun TabFrame(vm: AppVm, title: String, sub: String?, scope: String, filter: TabFilter? = null, state: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(), top: Any? = null, chosen: Any? = null, body: LazyListScope.() -> Unit) {
     val l = LocalLang.current; val space = LocalSpace.current
     var more by remember { mutableStateOf(false) }
     val head: @Composable () -> Unit = {
@@ -94,6 +94,9 @@ fun TabFrame(vm: AppVm, title: String, sub: String?, scope: String, filter: TabF
     var atTop by remember { mutableStateOf(state.firstVisibleItemIndex == 0) }
     LaunchedEffect(state) { androidx.compose.runtime.snapshotFlow { state.isScrollInProgress }.collect { moving -> if (!moving) atTop = state.firstVisibleItemIndex == 0 } }
     // Asked for, not done at once: this can run while the screen is being measured, and measuring inside measuring stops the app.
+    // Another filter is another list: it starts at its top.
+    val before = remember { arrayOf(chosen) }
+    LaunchedEffect(chosen) { if (before[0] != chosen) { before[0] = chosen; atTop = true; state.requestScrollToItem(0) } }
     LaunchedEffect(top) { if (atTop) state.requestScrollToItem(0) }
     Column(Modifier.fillMaxSize()) {
         if (!space.low) head()
@@ -187,7 +190,7 @@ fun AllTab(vm: AppVm) {
     val waiting by remember { st.dao.scheduled() }.collectAsState(emptyList()); var later by remember { mutableStateOf<com.risala.app.data.Sched?>(null) }
     val open = vm.stack.lastOrNull()?.takeIf { it.kind == Page.Kind.THREAD }?.id
     TabFrame(
-        vm, l.t("All messages", "كل الرسائل"), l.headShort(LocalDate.now()), "",
+        vm, l.t("All messages", "كل الرسائل"), l.headShort(LocalDate.now()), "", chosen = f,
         top = if (rows.itemCount > 0) rows.peek(0)?.let { it.threadId to it.date } else null,
         filter = TabFilter(vm.filterOpen, { vm.filterOpen = !vm.filterOpen; if (!vm.filterOpen) vm.filter.value = 0 }) {
             Pills(listOf(l.t("All", "الكل"), l.t("People", "الأشخاص"), l.t("Unread", "غير المقروءة") + if (unread > 0) " " + l.num(unread) else "", l.t("Unknown", "غير المحفوظين") + if (unknown > 0) " " + l.num(unknown) else ""), f, big = true) { vm.filter.value = it }
@@ -249,7 +252,7 @@ fun CompaniesTab(vm: AppVm) {
     val rows = vm.companies.collectAsLazyPagingItems(); val today = LocalDate.now(); val k by vm.kind.collectAsState()
     val kinds by remember { st.dao.companyKinds() }.collectAsState(emptyList())
     var menu by remember { mutableStateOf<Conv?>(null) }
-    TabFrame(vm, l.t("Companies", "الشركات"), l.t("Grouped by kind", "مجمّعة حسب النوع"), Cat.SERVICE.name,
+    TabFrame(vm, l.t("Companies", "الشركات"), l.t("Grouped by kind", "مجمّعة حسب النوع"), Cat.SERVICE.name, chosen = k,
         filter = TabFilter(vm.kindOpen, { vm.kindOpen = !vm.kindOpen; if (!vm.kindOpen) vm.kind.value = 0 }) {
             Pills(listOf(l.t("All", "الكل")) + kinds.map { groupName(it.cat) + " " + l.num(it.n) }, kinds.indexOfFirst { it.cat == k } + 1, big = true) { vm.kind.value = if (it == 0) 0 else kinds[it - 1].cat }
         }) {
