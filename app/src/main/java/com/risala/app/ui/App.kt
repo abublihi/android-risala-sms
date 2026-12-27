@@ -72,7 +72,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -146,8 +148,17 @@ fun tabName(t: Tab): String { val l = LocalLang.current; return when (t) {
 } }
 private fun tabIcon(t: Tab): ImageVector = when (t) { Tab.ALL -> Ic.inbox; Tab.COMPANIES -> Ic.company; Tab.CODES -> Ic.key; Tab.ADS -> Ic.horn; Tab.PRIVATE -> Ic.lock }
 
+/** Android 15 can keep the keyboard open over the lists after the page that was being typed in has closed. */
+@Composable
+private fun KeyboardLeavesWithItsPage(vm: AppVm) {
+    val keyboard = LocalSoftwareKeyboardController.current; val focus = LocalFocusManager.current
+    val before = remember { intArrayOf(vm.stack.size) }
+    LaunchedEffect(vm.stack.size) { if (vm.stack.size < before[0]) { focus.clearFocus(); keyboard?.hide() }; before[0] = vm.stack.size }
+}
+
 @Composable
 private fun Root(vm: AppVm) {
+    KeyboardLeavesWithItsPage(vm)
     val cs = MaterialTheme.colorScheme
     val fold = rememberFold()
     val density = LocalDensity.current
