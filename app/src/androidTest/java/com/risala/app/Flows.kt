@@ -135,7 +135,10 @@ class Flows {
         h.step("12-when") { h.typeInto("اكتب رسالتك", "كل عام وأنتم بخير"); h.text("وقت الإرسال") }
         h.step("13-choose-day") { h.text("اختر يومًا ووقتًا") }
         h.step("14-choose-time") { h.text("تم") }
-        h.step("15-scheduled") { h.text("تم · ", true); h.text("جدولة"); h.until("stored") { runBlocking { st.dao.nextScheduled() } != null } }
+        h.step("15-scheduled") { h.text("تم · ", true); h.text("جدولة"); h.until("stored") { runBlocking { st.dao.nextScheduled() } != null }
+            // Back on the lists with the keyboard gone; the short notice goes before the picture, it may lie over a text.
+            h.until("the notice") { h.shows("ستُرسل ") }; h.until("the keyboard is closed") { "mInputShown=true" !in Seed.sh("dumpsys input_method") }; h.vm { it.toast = null }; Thread.sleep(800)
+        }
         h.vm { it.stack.clear() }
 
         // ---- private chats, with a real screen lock
