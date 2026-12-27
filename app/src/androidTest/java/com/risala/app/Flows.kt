@@ -158,7 +158,10 @@ class Flows {
                 Thread.sleep(2500); h.raw("17-unlock")
                 Seed.sh("input text 1234"); Seed.sh("input keyevent 66")
                 h.until("the private list", 25_000) { h.shows("نورة") }; h.shot("18-private-open")
-                h.text("نورة"); h.until("the message") { h.shows("رسالة سرية جديدة") }; h.shot("19-private-chat")
+                h.text("نورة"); h.until("the message") { h.shows("رسالة سرية جديدة") }
+                // An open chat rests: marking it as read must not make it load, and mark, again and again.
+                var loads = 0; runBlocking { kotlinx.coroutines.withTimeoutOrNull(3000) { st.dao.vaultMsgs(st.vault.hash(noura)).collect { loads++ } } }
+                h.ok("an open private chat rests", loads in 1..2, loads); h.shot("19-private-chat")
                 runBlocking { st.makePublic(st.vault.hash(noura)) }
                 h.ok("moving back restores every message", count(h, "address = '0500000073'") == n + 1, count(h, "address = '0500000073'"))
             } finally { Seed.sh("locksettings clear --old 1234") }

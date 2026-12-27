@@ -184,7 +184,7 @@ interface MsgDao {
     @Query("SELECT * FROM vault_msg WHERE hash = :h ORDER BY date DESC, id DESC") fun vaultMsgs(h: String): Flow<List<VaultMsg>>
     @Query("SELECT * FROM vault_msg WHERE hash = :h ORDER BY date") suspend fun vaultMsgList(h: String): List<VaultMsg>
     @Query("SELECT * FROM vault_msg ORDER BY date DESC") fun vaultAll(): Flow<List<VaultMsg>>
-    @Query("UPDATE vault_msg SET read = 1 WHERE hash = :h") suspend fun vaultRead(h: String)
+    @Query("UPDATE vault_msg SET read = 1 WHERE hash = :h AND read = 0") suspend fun vaultRead(h: String)
     @Query("UPDATE vault_msg SET status = :s WHERE id = :id") suspend fun vaultStatus(id: Long, s: Int)
     @Query("DELETE FROM vault_msg WHERE hash = :h") suspend fun dropVaultMsgs(h: String)
     @Query("SELECT COUNT(*) FROM vault_msg WHERE read = 0 AND mine = 0") fun vaultUnread(): Flow<Int>

@@ -91,7 +91,9 @@ class More {
 
         // ---- no network: the message stays, marked, and can be sent again
         h.step("08-no-network", false) {
-            Seed.sh("cmd connectivity airplane-mode enable"); Thread.sleep(4000)
+            Seed.sh("cmd connectivity airplane-mode enable"); val off = System.currentTimeMillis() + 40_000
+            while (System.currentTimeMillis() < off && "POWER_OFF" !in Seed.sh("dumpsys telephony.registry")) Thread.sleep(1000)
+            Thread.sleep(4000)
             try {
                 runBlocking { Sender.send(st, fahad, "بلا شبكة", -1) }
                 h.until("the failure", 90_000) { last()?.let { it.body == "بلا شبكة" && it.status == St.FAILED } == true }
