@@ -58,6 +58,18 @@ class CoreTest {
         assertEquals(Cat.SERVICE, sorter.classify("Shop-AD", "تم استلام طلبك رقم 5512", false).cat); assertEquals(Cat.AD, sorter.classify("Shop-AD", "شيء جديد بانتظارك", false).cat)
     }
 
+    /** Bank notices written as a list. The first one was reported from a real phone, under Ads; the numbers are made up. */
+    @Test fun bankNoticesAreNotAds() {
+        val notices = listOf(
+            "خصم: قسط تمويل شخصي\nمن: 1234\nالقسط: 1,500.00 SAR\nالمبلغ المتبقي: 45,000.00 SAR\n\u061c25/12/26 20:06",
+            "خصم: قسط تمويل شخصي\nمن: \nالقسط:  SAR\nالمبلغ المتبقي:  SAR", "خصم: قسط تأجيري\nمن: 1234\nالمبلغ: 1,900 SAR", "خصم: رسوم خدمات\nمن: 1234\nمبلغ: 15 SAR",
+            "خصم\nأمر مستدام\nمن: 1234\nالى: 5678\nمبلغ: 500 SAR", "سداد: بطاقة ائتمانية\nبطاقة: 1234\nمبلغ: 700 SAR\nالرصيد المتاح: 5,000 SAR", "Purchase\nCard: 1234\nAmount: SAR 80\nAt: SALE & OFFERS STORE",
+        )
+        for (t in notices) for (from in listOf("AlRajhiBank", "Bank-AD")) assertEquals("$from: $t", Cat.SERVICE, sorter.classify(from, t, false).cat)
+        for (t in notices) assertTrue(t, sorter.classify("8001240000", t, false).cat != Cat.AD)
+        assertEquals(Cat.AD, sorter.classify("AlRajhiBank", "تمويل شخصي بدون رسوم إدارية، قدم الآن واحصل على خصم 50%", false).cat)
+    }
+
     @Test fun codesAreFound() {
         fun code(s: String) = sorter.classify("Bank", s, false).code
         assertEquals("482916", code("رمز التحقق هو 482916 صالح لمدة 5 دقائق"))

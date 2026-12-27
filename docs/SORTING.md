@@ -14,6 +14,7 @@ Only advertisements belong under Ads. When in doubt the message stays in Compani
 
 - Phrases have weights and are matched as whole words («وفر» is not found in «متوفر»). One ordinary word («عرض», «مجانًا», "free") is never enough.
 - Words about something that happened to the reader (a payment, an order, an appointment, a balance, a fraud warning) weigh against it.
+- Two labelled lines («من:», «المبلغ:», "Card:") make a bank receipt, which is not an advertisement.
 - A sender ending in `-AD` is an advertiser, but its receipts and codes are not advertisements.
 - A private number must also ask to be answered (a link, a number, «اتصل»).
 - The model never puts a message under Ads without such a phrase.
@@ -24,7 +25,7 @@ When the rules change, raise `Classifier.RULES`: the app then sorts the messages
 
 `app/src/test/resources` holds 365 invented messages in six sets; 295 of them are not advertisements, and none may land in Ads (`CoreTest.onlyAdsAreUnderAds`). `messages6` was written after the rules, to measure them: before the last correction 1 of its 62 was wrong, with the old rules 9. Some advertisements are missed and stay in Companies.
 
-The rules were also tried on public collections of real texts in English (not kept here): none of 4,827 personal messages went to Ads. Real messages in Arabic have not been measured.
+The rules were also tried on public collections of real texts in English (not kept here): none of 4,827 personal messages went to Ads. Of real messages in Arabic only one has been checked, a loan instalment reported from a phone (`CoreTest.bankNoticesAreNotAds`).
 
 ## Changing it
 

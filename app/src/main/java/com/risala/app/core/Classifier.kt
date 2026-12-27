@@ -38,7 +38,7 @@ data class Verdict(
 class Classifier(private val model: TextModel? = null) {
     companion object {
         /** Goes up when the rules change, so that messages already in the index are sorted again. */
-        const val RULES = 2
+        const val RULES = 3
     }
 
     private val rLink = Regex("""(?:https?://|www\.)[^\s<>"«»]+|\b(?:[a-z0-9-]{1,40}\.)+(?:com|net|org|sa|ae|kw|qa|bh|om|eg|jo|io|co|me|ly|gl|xyz|top|info|click|link|site|online|shop|store|app|live|vip|icu|cc|ru|cn|tk|ml|ga|cf|buzz|club|example|page|dev|us|uk|to|gd|gy|at)\b(?:/[^\s<>"«»]*)?""")
@@ -137,6 +137,8 @@ class Classifier(private val model: TextModel? = null) {
     )
     /** A discount code, which is not a one-time code. */
     private val promoSigns = Signs(3 to "كود خصم|كود الخصم|رمز الخصم|كوبون|الكوبون|بروموكود|promo|coupon|discount code|voucher|استخدم كود|استخدم الكود|استخدمي كود|use code|promos|coupons")
+    /** A bank's notice is a list: «خصم: قسط تمويل», «من: …», «المبلغ المتبقي: …». Two such lines make a receipt. */
+    private val rReceipt = Regex("""(?:^|\n)\s*(?:خصم|ايداع|سحب|شراء|سداد|حواله|تحويل|من|الي|لدي|مبلغ|المبلغ|القسط|المبلغ المتبقي|المتبقي|الرصيد|الرصيد المتاح|رصيد|بطاقه|البطاقه|حساب|الحساب|رسوم|الرسوم|from|to|at|amount|balance|card|account|fee|fees) ?[:\n]""")
     /** «خصم ٣٠٪», «٥٠٪ خصم», "up to 70% off". */
     private val rDeal = Regex("""(?:خصم|خصما|خصومات|تخفيض|تخفيضات|وفر|وفري)(?: \p{L}+){0,3} ?(?:\d+ ?%|% ?\d+)|(?:\d+ ?%|% ?\d+) ?(?:off|خصم|تخفيض|discount)|(?:up to|extra|save) \d+ ?%|\d+ ?% (?:extra|bonus|free|more|slash|إضافي|اضافيه|زياده|مجانا)|(?:\d+|شهر|شهرين|اشهر|ايام|اسبوع) (?:days? |months? )?(?:free|مجانا) (?:عند|when|if|with)|(?:واحصل|واحصلي) علي (?:\p{L}+ ){0,3}مجانا""")
     /** An advertisement from a private number asks to be answered; a friend who tells of an offer does not. */
@@ -183,7 +185,7 @@ class Classifier(private val model: TextModel? = null) {
         val promoCode = promoSigns.weigh(bare).first > 0
         val signs = adSigns.weigh(bare)
         var ad = signs.first
-        val notice = signs.second + (if (government) 6 else 0)
+        val notice = signs.second + (if (government) 6 else 0) + (if (rReceipt.findAll(bare).take(2).count() == 2) 6 else 0)
         if (rDeal.containsMatchIn(bare)) ad += 2
         if (promoCode) ad += 3
         if (optOut.any(bare)) ad += 2
