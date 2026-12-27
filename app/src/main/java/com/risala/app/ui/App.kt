@@ -153,7 +153,11 @@ private fun tabIcon(t: Tab): ImageVector = when (t) { Tab.ALL -> Ic.inbox; Tab.C
 private fun KeyboardLeavesWithItsPage(vm: AppVm) {
     val keyboard = LocalSoftwareKeyboardController.current; val focus = LocalFocusManager.current
     val before = remember { intArrayOf(vm.stack.size) }
-    LaunchedEffect(vm.stack.size) { if (vm.stack.size < before[0]) { focus.clearFocus(); keyboard?.hide() }; before[0] = vm.stack.size }
+    LaunchedEffect(vm.stack.size) { if (vm.stack.size < before[0]) {
+        before[0] = vm.stack.size; focus.clearFocus(); keyboard?.hide()
+        // A sheet that closed a moment ago may still bring it back.
+        delay(350); keyboard?.hide()
+    } else before[0] = vm.stack.size }
 }
 
 @Composable

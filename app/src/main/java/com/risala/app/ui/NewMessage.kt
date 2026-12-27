@@ -89,6 +89,7 @@ fun NewPage(vm: AppVm, to: String, body: String) {
         }
     }
 
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = if (space.low) 4.dp else 10.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             BackButton({ vm.back() }, Ic.close, l.t("Close", "إغلاق"))
@@ -138,7 +139,7 @@ fun NewPage(vm: AppVm, to: String, body: String) {
                     }
                 }
                 DCard {
-                    DRow(Ic.clock, l.t("When", "وقت الإرسال"), if (at == 0L) l.t("Now", "الآن") else l.dayLabel(Lang.at(at).toLocalDate()) + " · " + l.time(at), neutralTile = true, onClick = { time = true }) { Icon(Ic.chevDown, null, Modifier.size(20.dp), tint = cs.onSurfaceVariant) }
+                    DRow(Ic.clock, l.t("When", "وقت الإرسال"), if (at == 0L) l.t("Now", "الآن") else l.dayLabel(Lang.at(at).toLocalDate()) + " · " + l.time(at), neutralTile = true, onClick = { focus.clearFocus(); time = true }) { Icon(Ic.chevDown, null, Modifier.size(20.dp), tint = cs.onSurfaceVariant) }
                     if (pic != null) DRow(null, l.t("Picture", "صورة"), leading = { Picture(pic!!, Modifier.size(48.dp).clip(RoundedCornerShape(14.dp))) }) { SmallTile(Ic.close, l.t("Remove the picture", "إزالة الصورة")) { pic = null } }
                     else DRow(Ic.plus, l.t("Add a picture", "إضافة صورة"), titleColor = cs.primary, onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) })
                 }
