@@ -99,6 +99,17 @@ class Flows {
         // ---- moving a sender is remembered
         runBlocking { st.move("Clinic", Cat.PERSONAL); val a = st.receive("Clinic", "خصم 50% على كل الخدمات تسوق الآن", System.currentTimeMillis(), 0, -1); h.ok("a moved sender stays where the user put it", a.msg?.cat == Cat.PERSONAL.id) }
 
+        // ---- after the rules change, messages already here are sorted again, and the user's own choice stays
+        runBlocking {
+            val now = System.currentTimeMillis()
+            val m = st.receive("Grid", "وفرت 18% من استهلاكك مقارنة بالشهر الماضي", now, 0, -1).msg!!; val moved = st.receive("Clinic", "عروض وتخفيضات حتى 60% تسوق الآن", now, 0, -1).msg!!
+            h.ok("a notice is not an advertisement", m.cat == Cat.SERVICE.id)
+            st.dao.setVerdict(m.id, Cat.AD.id, true, null, 0, 0); st.prefs.sorting = 1; st.sync()
+            val after = st.dao.get(m.id)!!
+            h.ok("a misplaced message leaves Ads by itself", after.cat == Cat.SERVICE.id && st.prefs.sorting == com.risala.app.core.Classifier.RULES, "${after.cat}")
+            h.ok("a moved sender is left alone", st.dao.get(moved.id)!!.cat == Cat.PERSONAL.id)
+        }
+
         // ---- automatic deletion touches only new, clear, unstarred codes and ads
         runBlocking {
             val old = st.receive("NewBank", "رمز التحقق 999000", System.currentTimeMillis() - 60_000, 0, -1).msg!!

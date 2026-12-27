@@ -82,8 +82,31 @@ class Store private constructor(val ctx: Context) {
     ) = Msg(
         provId = prov, mms = mms, threadId = thread, address = address, key = Norm.phoneKey(address), body = body, idx = Norm.index(body), date = date,
         mine = mine, status = status, read = read, sub = sub, cat = v.cat.id, sure = v.sure, code = v.code,
-        flags = v.flags or (if (Att.read(media).any { it.image }) Flag.IMAGE else 0), why = v.why.fold(0) { a, w -> a or (1 shl w.ordinal) }, star = star, fresh = fresh, media = media,
+        flags = v.flags or (if (Att.read(media).any { it.image }) Flag.IMAGE else 0), why = bits(v), star = star, fresh = fresh, media = media,
     )
+
+    private fun bits(v: Verdict) = v.why.fold(0) { a, w -> a or (1 shl w.ordinal) }
+
+    /** After the rules change: every received message goes through them again, except from senders the user placed. */
+    private suspend fun resort() {
+        val touched = HashSet<Long>()
+        var after = 0L
+        while (true) {
+            val part = dao.received(after, 500)
+            if (part.isEmpty()) break
+            after = part.last().id
+            db.withTransaction {
+                for (m in part) {
+                    if (m.key in rules()) continue
+                    val v = sort(m.address.substringBefore(", "), m.body)
+                    if (v.cat.id == m.cat && v.sure == m.sure && v.code == m.code) continue
+                    dao.setVerdict(m.id, v.cat.id, v.sure, v.code, v.flags or (m.flags and Flag.IMAGE), bits(v))
+                    if (v.cat.id != m.cat || v.code != m.code) touched += m.threadId
+                }
+            }
+        }
+        rebuild(touched.toList())
+    }
 
     // ------------------------------------------------------------------ reading the phone's messages
 
@@ -96,6 +119,7 @@ class Store private constructor(val ctx: Context) {
             if (prefs.rows < 2) { if (!first) rebuild(dao.threads()); prefs.rows = 2 }
             val read = runCatching { syncSms(first) }.onFailure { android.util.Log.w("Risala", "reading texts stopped: ${it.javaClass.simpleName}") }
             runCatching { syncMms() }.onFailure { android.util.Log.w("Risala", "reading picture messages stopped: ${it.javaClass.simpleName}") }
+            if (prefs.sorting < Classifier.RULES) { if (!first) resort(); prefs.sorting = Classifier.RULES }
             // Stopped half way: the next opening goes on from there, with its progress shown.
             if (read.isSuccess) prefs.indexed = true
             _progress.value = null

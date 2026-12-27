@@ -36,6 +36,10 @@ data class Verdict(
  * It keeps no state, so it can run on any thread.
  */
 class Classifier(private val model: TextModel? = null) {
+    companion object {
+        /** Goes up when the rules change, so that messages already in the index are sorted again. */
+        const val RULES = 2
+    }
 
     private val rLink = Regex("""(?:https?://|www\.)[^\s<>"«»]+|\b(?:[a-z0-9-]{1,40}\.)+(?:com|net|org|sa|ae|kw|qa|bh|om|eg|jo|io|co|me|ly|gl|xyz|top|info|click|link|site|online|shop|store|app|live|vip|icu|cc|ru|cn|tk|ml|ga|cf|buzz|club|example|page|dev|us|uk|to|gd|gy|at)\b(?:/[^\s<>"«»]*)?""")
     private val shorteners = setOf("bit.ly", "tinyurl.com", "t.co", "goo.gl", "is.gd", "cutt.ly", "rb.gy", "rebrand.ly", "ow.ly", "shorturl.at", "t.ly", "s.id", "tiny.cc", "v.gd", "lnkd.in", "short.gy", "bl.ink")
@@ -64,10 +68,44 @@ class Classifier(private val model: TextModel? = null) {
         }
     }
 
+    /**
+     * Phrases with a weight, matched as whole words: «وفر» is not found inside «متوفر», nor "get" inside "forget".
+     * An Arabic word may carry «و، ف، ب، ك، ل، ال» in front. A stretch of text counts once, for its longest phrase.
+     */
+    private class Signs(vararg groups: Pair<Int, String>) {
+        private class Sign(val text: String, val weight: Int)
+        private val all = groups.flatMap { (w, list) -> list.split('|').map { Sign(Norm.text(it), w) } }.sortedByDescending { it.text.length }
+
+        /** What speaks for an advertisement (positive weights) and against it (negative ones). */
+        fun weigh(t: String): Pair<Int, Int> {
+            var plus = 0; var minus = 0
+            val taken = java.util.BitSet(t.length)
+            for (s in all) {
+                var i = t.indexOf(s.text); var counted = false
+                while (i >= 0) {
+                    val end = i + s.text.length
+                    if (whole(t, i, end) && taken.nextSetBit(i).let { it < 0 || it >= end }) {
+                        taken.set(i, end)
+                        if (!counted) { if (s.weight > 0) plus += s.weight else minus -= s.weight; counted = true }
+                    }
+                    i = t.indexOf(s.text, i + 1)
+                }
+            }
+            return plus to minus
+        }
+
+        private fun whole(t: String, from: Int, end: Int): Boolean {
+            if (end < t.length && t[end].isLetter()) return false
+            var b = from
+            while (b > 0 && t[b - 1].isLetter()) { b--; if (from - b > 3) return false }
+            return b == from || (t[from] in '\u0600'..'\u06ff' && t.substring(b, from) in FRONT)
+        }
+        private companion object { val FRONT = setOf("و", "ف", "ب", "ك", "ل", "ال", "وال", "بال", "فال", "كال", "لل", "ولل", "وب", "ول") }
+    }
+
     private val codeStrong = Words("رمز التحقق", "رمز تحقق", "كود التحقق", "رمز الدخول", "رمز التفعيل", "كود التفعيل", "رمز التأكيد", "رمز الأمان", "رمز لمرة واحدة", "لمرة واحدة", "الرمز السري", "السري المؤقت", "رمزك هو", "كلمة المرور المؤقتة", "كلمة مرور مؤقتة", "كلمة المرور لمرة", "رقم التحقق", "رمز المصادقة", "رمز التوثيق", "otp", "verification code", "security code", "one-time", "one time pass", "passcode", "login code", "confirmation code", "authentication code", "activation code", "verify code", "2fa", "sign-in code", "access code")
     private val codeWeak = Words("رمز", "كود", "الرمز", "code", "pin", "تفعيل", "التحقق", "كلمة المرور", "الرقم السري", "password", "verify", "to log in", "to sign in", "لتسجيل الدخول")
     private val pickup = Words("رمز الاستلام", "كود الاستلام", "رمز التسليم", "رقم الاستلام", "pickup code", "pick-up code", "collection code", "delivery code", "رمز الخزانة", "locker")
-    private val promo = Words("كود خصم", "كود الخصم", "رمز الخصم", "كوبون", "الكوبون", "بروموكود", "promo", "coupon", "discount code", "voucher", "استخدم كود", "استخدم الكود", "استخدمي كود", "use code")
     private val notCode = Words("تنتهي ب", "المنتهية ب", "المنتهي ب", "ينتهي ب", "ending", "ends with", "رقم الطلب", "طلب رقم", "رقم الفاتورة", "رقم الشحنة", "شحنة رقم", "رقم العملية", "order", "invoice", "ref", "tracking", "رقم البلاغ", "رقم التذكرة", "ticket", "الحساب", "account", "بطاقة رقم", "card")
 
     private val urgent = Words("فورا", "حالا", "عاجل", "خلال ٢٤ ساعة", "خلال 24", "خلال ساعة", "خلال ساعات", "آخر فرصة", "اليوم فقط", "قبل الإيقاف", "سيتم إيقاف", "سيتم حظر", "سيتم إلغاء", "لتفادي", "لتجنب", "urgent", "immediately", "within 24", "final notice", "last warning", "act now", "will be suspended", "will be closed", "expires today", "سيتم إعادتها", "will be returned")
@@ -83,10 +121,29 @@ class Classifier(private val model: TextModel? = null) {
     private val brands = Words("البنك", "مصرف", "الراجحي", "الأهلي", "الإنماء", "بنك", "أبشر", "ابشر", "نفاذ", "سداد", "البريد السعودي", "سبل", "أرامكس", "سمسا", "ساما", "وزارة", "الجمارك", "الضمان", "حساب المواطن", "stc", "اس تي سي", "absher", "nafath", "bank", "aramex", "smsa", "dhl", "fedex", "saudi post", "customs", "paypal", "apple", "netflix", "whatsapp", "واتساب", "الدعم الفني")
     private val stop = Words("لن نطلب", "لا تشارك", "لا تعط", "do not share", "never share", "don't share", "لا تفصح", "عدم مشاركة", "عدم الإفصاح")
 
-    private val adWords = Words("خصم", "خصومات", "تخفيض", "تخفيضات", "عرض خاص", "عروض", "عرضنا", "العرض", "أقوى العروض", "مجانا", "هدية مع", "تسوق", "تسوقي", "اشتر", "كاش باك", "استرداد نقدي", "لفترة محدودة", "محدودة", "وفر", "بنصف السعر", "نصف السعر", "تصفية", "أسعار تبدأ", "ابتداء من", "يبدأ من", "سارع", "اطلب الآن", "احجز الآن", "سجل الآن", "اشترك الآن", "حمل التطبيق", "زورونا", "افتتاح", "جديدنا", "تشكيلة", "sale", "% off", "off ", "discount", "offer", "deal", "free ", "shop now", "buy ", "limited time", "save ", "cashback", "new collection", "download the app", "book now", "order now", "subscribe now", "الجمعة البيضاء", "اليوم الوطني", "black friday", "white friday", "clearance", "للبيع", "احجزي", "سجلي", "سجل اهتمامك", "أسعار تنافسية", "أفضل الأسعار", "أرخص الأسعار", "بأقل الأسعار", "هذا الأسبوع فقط", "فقط هذا الأسبوع", "لا تفوتك", "لا يفوتك", "لا تفوت", "بسعر ", "لدينا", "تمويل شخصي", "بدون فوائد", "لأول", "احصل على", "احصلي على", "جميع الفروع", "for sale", "get ", "ends soon", "ends sunday", "exclusive")
+    /**
+     * Advertisement or not. A single ordinary word («عرض», «مجانًا», «سجل الآن», "free") is never enough, and what tells
+     * of something that happened to the reader (a payment, an order, an appointment) weighs against it.
+     */
+    private val adSigns = Signs(
+        4 to "أقوى العروض|أقوى عروض|عرض خاص|عروض خاصة|عروض حصرية|لفترة محدودة|لمدة محدودة|بنصف السعر|نصف السعر|واحد والثاني مجانا|واحدة والثانية مجانا|الجمعة البيضاء|black friday|white friday|yellow friday|shop now|limited time|clearance|buy 1 get 1|buy one get one",
+        3 to "تخفيضات|خصومات|عروض|عروضنا|عرضنا|العرض محدود|عرض محدود|الكمية محدودة|الكميات محدودة|تصفية|أسعار تبدأ|تسوق الآن|تسوقي الآن|أفضل الأسعار|أفضل الاسعار|أرخص الأسعار|أقل الأسعار|أعلى الأسعار|أسعار تنافسية|أسعار منافسة|زورونا|أسعار مجنونة|new collection|on us|for sale|limited period|offer ends|offer valid|best prices|days free|months free|month free|week free",
+        2 to "خصم|تخفيض|تسوق|تسوقي|اشتر|تشكيلة|تشكيلتنا|جديدنا|سارع|سارعوا|بادر|افتتاح|اطلب الآن|اطلبها الآن|اطلبه الآن|اطلبي الآن|احجز الآن|احجزي الآن|احجز موعدك|احجزي موعدك|موعدك الآن|اشترك الآن|اشتركي الآن|للبيع|توصيل مجاني|أول طلب|طلبك القادم|طلبك الأول|أول 50|أول 100|جميع الفروع|تواصل واتساب|سجل اهتمامك|الأسبوع فقط|لضعف|ضعف البيانات|باقة جديدة|sale|offers|deals|exclusive|ends soon|ends sunday|book now|order now|pre-order|subscribe now|free delivery|free shipping|next order|first order|hurry|promo|recharge now|bonus on|bonus when|تأجيل القسط",
+        1 to "عرض|العرض|مجانا|مجاني|مجانية|وفر|وفري|لا تفوت|لا تفوتك|لا يفوتك|لا تفوتوا|كاش باك|استرداد نقدي|بدون فوائد|تمويل شخصي|أقساط ميسرة|ابتداء من|يبدأ من|تبدأ من|احصل على|احصلي على|استمتع|استمتعي|استمتعوا|سجل الآن|سجلي الآن|حمل التطبيق|فقط|اليوم فقط|بسعر|لدينا|هدية|اليوم الوطني|يوم التأسيس|العرض ساري|ينتهي العرض|دفعة أولى|شهر مجانا|أشهر مجانا|discount|discounts|offer|deal|free|save|cashback|download the app|enjoy|today|bonus|extra|win|get",
+        -5 to "تم خصم|خصم مبلغ|خصم مباشر|بعد خصم|بعد الخصم|بعد كود الخصم|الخصم من حسابك|عرض السعر|عرض سعر|عروض الأسعار|احذر|احذروا|لا تنخدع|الاحتيال|احتيال|إلغاء العرض|انتهى العرض|العرض المجاني|beware|fraud|fraudulent|scam|main bal|credit balance",
+        -3 to "تم|تمت|المخالفات|مخالفة|مخالفات|إيداع|حوالة|شراء بمبلغ|مبلغ الشراء|كشف حساب|refund|purchase|free trial|free cancellation|withdrawal|deposit|your trip|was this you|you have used|you have received|have been given|has been credited|was added|credited|successful|successfully|unsubscribed|your balance|remaining|will expire|will be over|ends today.to continue|trial ends|trial of",
+        -2 to "رصيدك|استهلاكك|استهلاك|اشتراكك|باقتك|بطاقتك|حجزك|رحلتك|شحنتك|طلبك|موعدك|موعد|فاتورتك|فاتورة|قسط|قسطك|القسط|مستحق|المستحق|وثيقتك|بلاغك|رقم البلاغ|رقم الطلب|وظيفة|وظيفية|وظيفتك|اجتماع|الاختبار|اختبار|ولي الأمر|الفصل الثاني|الفصل الأول|الإلغاء مجاني|الاشتراك دون رسوم|صيانة|الصيانة|السداد|سداد|انتهت|انتهى|تنتهي|تغير|تغيرت|تغيير|your order|shipment|parcel|appointment|invoice|balance|renewed|statement|booking|your account|detected",
+        -1 to "حسابك|حسابكم|نأسف|يحق لك|يمكنك|يمكنكم|شكرا|نرجو|الرجاء|expires|charged",
+    )
+    /** A discount code, which is not a one-time code. */
+    private val promoSigns = Signs(3 to "كود خصم|كود الخصم|رمز الخصم|كوبون|الكوبون|بروموكود|promo|coupon|discount code|voucher|استخدم كود|استخدم الكود|استخدمي كود|use code|promos|coupons")
+    /** «خصم ٣٠٪», «٥٠٪ خصم», "up to 70% off". */
+    private val rDeal = Regex("""(?:خصم|خصما|خصومات|تخفيض|تخفيضات|وفر|وفري)(?: \p{L}+){0,3} ?(?:\d+ ?%|% ?\d+)|(?:\d+ ?%|% ?\d+) ?(?:off|خصم|تخفيض|discount)|(?:up to|extra|save) \d+ ?%|\d+ ?% (?:extra|bonus|free|more|slash|إضافي|اضافيه|زياده|مجانا)|(?:\d+|شهر|شهرين|اشهر|ايام|اسبوع) (?:days? |months? )?(?:free|مجانا) (?:عند|when|if|with)|(?:واحصل|واحصلي) علي (?:\p{L}+ ){0,3}مجانا""")
+    /** An advertisement from a private number asks to be answered; a friend who tells of an offer does not. */
+    private val answer = Signs(1 to "تواصل|للتواصل|تواصلوا|اتصل|اتصلوا|واتساب|واتس|للطلب|للحجز|للاستفسار|اطلب|احجز|توصيل|whatsapp|call|text|sms|reply|delivery|contact us|visit us|يوجد لدينا|عندنا|مؤسسة")
     /** Words of people talking to each other; an offer from a private number needs none of these. */
     private val personal = Words("السلام عليكم", "هل فيها", "إعلانك", "إعلانك في", "حراج", "يا غالي", "أخوي", "ابشر", "تم وصلت", "is this still", "still available")
-    private val optOut = Words("لإلغاء الاشتراك", "لإيقاف الرسائل", "للإلغاء أرسل", "لإلغاء الرسائل", "إلغاء الإشتراك", "unsubscribe", "opt out", "opt-out", "to stop", "reply stop", "stop to")
+    private val optOut = Words("لإلغاء الاشتراك", "لإيقاف الرسائل", "للإلغاء أرسل", "لإلغاء الرسائل", "إلغاء الإشتراك", "unsubscribe", "opt out", "opt-out", "reply stop", "text stop", "send stop", "stop to 5", "stop to 6", "stop to 7", "stop to 8")
 
     private val serviceWords = Words("شراء", "سحب", "إيداع", "حوالة", "حواله", "رصيد", "رصيدك", "فاتورة", "فاتورتك", "المبلغ المستحق", "سداد فاتورة", "تم خصم", "تم تحويل", "تم الدفع", "عملية", "بطاقة", "مدى", "مشتريات", "موعدك", "موعد", "تذكير", "حجزك", "شحنتك", "شحنة", "طلبك", "الطلب", "المندوب", "تم تسليم", "تم التسليم", "تم إصدار", "تم استلام", "تم تجديد", "صلاحية", "باقتك", "الباقة", "استهلاك", "مخالفة مرورية", "وصفتك", "نتيجة", "التقرير", "الاختبار", "الطالب", "ولي الأمر", "purchase", "withdrawal", "deposit", "transfer", "balance", "invoice", "bill", "appointment", "reminder", "booking", "shipment", "your order", "delivered", "out for delivery", "transaction", "debited", "credited", "statement", "renewed", "flight", "check-in")
     private val apptWords = Words("موعد", "موعدك", "حجزك", "الحجز", "تذكير", "رحلتك", "جلسة", "اجتماع", "appointment", "booking", "reservation", "flight", "check-in", "meeting")
@@ -121,12 +178,22 @@ class Classifier(private val model: TextModel? = null) {
         val up = a.uppercase()
 
         // Saudi rule: a sender that advertises ends in -AD (some networks put it first, or with a space).
-        if (named && (up.endsWith("-AD") || up.endsWith(" AD") || up.startsWith("AD-") || up.startsWith("AD "))) return Verdict(Cat.AD, true, flags)
+        val adSender = named && (up.endsWith("-AD") || up.endsWith(" AD") || up.startsWith("AD-") || up.startsWith("AD "))
+        val government = named && !adSender && Company.byName(a) == Company.GOV
+        val promoCode = promoSigns.weigh(bare).first > 0
+        val signs = adSigns.weigh(bare)
+        var ad = signs.first
+        val notice = signs.second + (if (government) 6 else 0)
+        if (rDeal.containsMatchIn(bare)) ad += 2
+        if (promoCode) ad += 3
+        if (optOut.any(bare)) ad += 2
+        // Some companies send receipts and notices from their advertising name too: those are not advertisements.
+        if (adSender && !(notice >= 2 && notice > ad) && (promoCode || !hasDigit || findCode(bare)?.second != true)) return Verdict(Cat.AD, notice == 0 || ad > notice, flags)
 
         val scam = fraud(bare, links.filterNot { l -> trusted.any { host(l) == it || host(l).endsWith(".$it") } }, a, business, home)
         if (scam.first >= (if (business) 7 else 5)) return Verdict(Cat.SCAM, scam.first >= 7, flags, null, scam.second)
 
-        if (hasDigit && !promo.any(bare)) {
+        if (hasDigit && !promoCode) {
             findCode(bare)?.takeIf { business || it.second }?.let { (code, strong) ->
                 val isPickup = pickup.any(bare)
                 // A parcel's pick-up code can be needed for days, so it is never deleted by itself.
@@ -134,19 +201,18 @@ class Classifier(private val model: TextModel? = null) {
             }
         }
 
-        var ad = adWords.count(bare) * 2
-        if (promo.any(bare)) ad += 3
-        if (optOut.any(bare)) ad += 4
-        if (Regex("""\d ?%|% ?\d""").containsMatchIn(bare)) ad += 2
-        if (links.isNotEmpty()) ad += 1
         val service = serviceWords.count(bare) * 2 + (if (amount) 1 else 0)
-        if (ad >= 4 && ad > service && (business || !personal.any(bare))) return Verdict(Cat.AD, ad >= 8 && service <= 2, flags)
+        // From a private number only what reads as an advertisement to everybody: no question, no chat.
+        val asks = business || ('?' !in bare && !personal.any(bare) && (links.isNotEmpty() || flags and Flag.PHONE != 0 || answer.weigh(bare).first > 0))
+        val offer = asks && ad > notice && ad >= (if (business) 4 else 5)
+        if (offer) return Verdict(Cat.AD, ad >= 7 && notice == 0, flags)
         if (business && service >= 2) return Verdict(Cat.SERVICE, true, flags)
 
         val guess = model?.predict(t)
         if (guess != null && guess.p >= 0.7f) {
             if (guess.cat == Cat.SCAM && !business && scam.first >= 2) return Verdict(Cat.SCAM, false, flags, null, scam.second)
-            if (guess.cat == Cat.AD && (business || links.isNotEmpty() || ad > 0)) return Verdict(Cat.AD, false, flags)
+            // The model only settles a doubt; without a sign of an offer in the words it puts nothing under Ads.
+            if (guess.cat == Cat.AD && ad >= (if (business) 2 else 3) && notice == 0 && asks) return Verdict(Cat.AD, false, flags)
         }
         return Verdict(if (business) Cat.SERVICE else Cat.PERSONAL, false, flags)
     }

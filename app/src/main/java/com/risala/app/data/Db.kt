@@ -138,6 +138,8 @@ interface MsgDao {
     @Query("UPDATE msg SET status = :s WHERE provId = :prov AND mms = :mms") suspend fun status(prov: Long, mms: Boolean, s: Int)
     @Query("UPDATE msg SET provId = :prov WHERE id = :id") suspend fun setProv(id: Long, prov: Long)
     @Query("UPDATE msg SET cat = :cat, sure = 1 WHERE `key` = :key AND mine = 0") suspend fun setCat(key: String, cat: Int)
+    @Query("SELECT * FROM msg WHERE mine = 0 AND id > :after ORDER BY id LIMIT :n") suspend fun received(after: Long, n: Int): List<Msg>
+    @Query("UPDATE msg SET cat = :cat, sure = :sure, code = :code, flags = :flags, why = :why WHERE id = :id") suspend fun setVerdict(id: Long, cat: Int, sure: Boolean, code: String?, flags: Int, why: Int)
     @Query("UPDATE msg SET cat = 0, sure = 1 WHERE `key` IN (:keys) AND cat != 5") suspend fun makePersonal(keys: List<String>)
     @Query("SELECT DISTINCT threadId FROM msg WHERE `key` = :key") suspend fun threadsOf(key: String): List<Long>
     @Query("SELECT DISTINCT threadId FROM msg WHERE `key` IN (:keys)") suspend fun threadsOfAll(keys: List<String>): List<Long>

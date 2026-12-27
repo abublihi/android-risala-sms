@@ -1,0 +1,81 @@
+# Written after the advertisement rules were rebuilt, to measure them on messages they had not met.
+SERVICE	Alrajhi	0	شراء إنترنت بـ 219 ريال من نون عبر مدى **3321
+SERVICE	Alahli	0	تم رفض العملية لعدم كفاية الرصيد، المتجر: عالم التوفير
+SERVICE	Alahli	0	تمت الموافقة على طلب التمويل، القسط الشهري 1,420 ريال بهامش 3.2%
+SERVICE	Albilad	0	عمولة التحويل الدولي أصبحت 15 ريال بدلًا من 25 ريال
+SERVICE	Barq	0	وصلتك 200 ريال من فهد
+SERVICE	Tamara	0	باقي دفعة واحدة على مشترياتك من ايكيا، تستحق يوم 3 يناير
+SERVICE	STC	0	عميلنا العزيز، سيتوقف العرض المضاف على خطك نهاية الشهر وتعود الأسعار الأساسية
+SERVICE	STC	0	رقم طلبك 9912 لنقل الخدمة. زيارة الفني الاثنين بين 4 و6
+SERVICE	Mobily	0	بقي لديك 2 جيجا من أصل 50، تجدد يوم 5 يناير
+SERVICE	Zain	0	خدمة التجوال مفعلة، سعر الدقيقة في الإمارات 1.5 ريال
+SERVICE	Redbull Mobile	0	رقمك الجديد جاهز، شغّل الشريحة خلال 24 ساعة
+SERVICE	SEC	0	قراءة العداد لهذا الشهر 1,204 ك.و.س، أعلى من المعتاد بنسبة 22%
+SERVICE	Salik	0	عبرت بوابة الخبر، الرسوم 4 ريال
+SERVICE	Uber	0	كابتن محمد وصل، كامري بيضاء لوحة 4412
+SERVICE	Jahez	0	المطعم اعتذر عن عدم توفر الصنف، اختر بديلًا أو ألغ الطلب مجانًا
+SERVICE	Ninja	0	مندوبنا على وصول، جهز 63 ريال نقدًا
+SERVICE	Aramex	0	تعذر الوصول إليك، أعد جدولة التسليم من التطبيق
+SERVICE	SPL	0	شحنة من شي إن وصلت المملكة وهي قيد الفسح الجمركي
+SERVICE	IKEA	0	كنبتك متوفرة الآن للاستلام، مواعيد المستودع من 10 إلى 8
+SERVICE	Extra	0	بلاغ الضمان 5521: الجهاز يحتاج قطعة سعرها 180 ريال، هل توافق؟
+SERVICE	Dentist	0	تنظيف الأسنان القادم بعد 6 أشهر، نشوفك على خير
+SERVICE	Hospital	0	يرجى الصيام 8 ساعات قبل التحليل والحضور مبكرًا
+SERVICE	Lab	0	نتيجة فيتامين د جاهزة، حملها من الرابط https://lab.sa/r/8812
+SERVICE	Pharmacy	0	وصفتك صالحة للصرف مجانًا من أي صيدلية
+SERVICE	Kindergarten	0	غدًا يوم المهن، نرجو إرسال هدية بسيطة لا تتجاوز 20 ريال
+SERVICE	KSU	0	احجز مقعدك في لقاء الخريجين، الدخول بالبطاقة الجامعية
+SERVICE	TVTC	0	إعلان النتائج الأحد، والتسجيل مفتوح حتى الخميس
+SERVICE	Najm	0	تم تحديد نسبة المسؤولية 50% على كل طرف
+SERVICE	Taqdeer	0	قيمة إصلاح المركبة 3,450 ريال حسب التقدير
+SERVICE	Muroor	0	رصدت مخالفة سرعة، يمكنك تخفيض قيمتها بالسداد المبكر
+SERVICE	GOSI	0	بدأ اشتراكك لدى مؤسسة النور المحدودة براتب 6,000 ريال
+SERVICE	Musaned	0	العاملة وصلت مطار الرياض، احضر لاستلامها خلال 5 ساعات
+SERVICE	NCNP	0	التسجيل في التطوع البيئي متاح للجميع يوم السبت
+SERVICE	Flyadeal	0	بوابة الرحلة F3 211 أصبحت A7، احصل على مقعدك قبل الإغلاق
+SERVICE	Rixos	0	تسجيل الدخول 3 مساءً والمغادرة 12 ظهرًا، الإفطار مجاني
+SERVICE	Webook	0	تذكرتك لمباراة الجمعة في محفظتك، البوابات تفتح 5 مساءً
+SERVICE	Gym	0	النادي مغلق أيام العيد وتضاف المدة لاشتراكك مجانًا
+SERVICE	Bank Albilad	0	يتغير الحد اليومي للسحب ابتداء من الأحد إلى 5,000 ريال
+SERVICE	Mall	0	عثرنا على محفظتك، زورونا في مكتب الأمن
+SERVICE	Compound	0	بيع كراسي المسبح القديمة للسكان يوم السبت، راجع الإدارة
+SERVICE	Laundry	0	ملابسك جاهزة، 6 قطع، 42 ريال
+SERVICE	Library	0	كتابك المستعار يعاد خلال يومين
+SERVICE	STC-AD	0	تم استلام طلبك رقم 88120 وسيتم التواصل معك
+SERVICE	Extra-AD	0	تم إصدار فاتورتك رقم 1192 بمبلغ 2,300 ريال
+SERVICE	Bank	0	Transfer of SAR 500 to Sara completed. New balance SAR 2,110
+SERVICE	Google	0	Your storage is 90% full
+SERVICE	Airbnb	0	Check-in opens at 3 pm. Free parking behind the building
+SERVICE	Amazon	0	Your item was sold by TechDeals and ships tomorrow
+SERVICE	Steam	0	A sale on your wishlist was removed because the item is no longer available
+SERVICE	Clinic	0	Please arrive early and bring your insurance card. Save this number for changes
+PERSONAL	0563450001	0	الصراحة عرضهم أحسن من عرض الشركة الثانية
+PERSONAL	0563450002	0	خصموا علي يومين من الراتب
+PERSONAL	0563450003	0	جبت لك تذكرتين مجانا للمباراة تجي معي
+PERSONAL	0563450004	0	هلا أبو سعد، البضاعة وصلت المستودع والباقي 1,200 ريال
+PERSONAL	0563450005	0	لو سمحت متوفر عندكم مقاس 42 بسعر العرض؟
+PERSONAL	0563450006	0	لا تفوت حلقة اليوم، قوية
+PERSONAL	0563450007	0	انا صاحب الشقة، الإيجار يبدأ من شهر واحد
+PERSONAL	0563450008	0	سجل الآن وانا انتظرك بالقاعة
+PERSONAL	0563450009	0	there is a sale at the mall, 50% off shoes, come with me
+PERSONAL	0563450010	0	can you order now before they close, I'm starving
+PERSONAL	0563450011	0	وصلت الأجهزة وراح نبدأ التركيب بكرة الصبح
+PERSONAL	0563450012	0	العقار للبيع نزل سعره لو يهمك أكلم الرجال
+AD	Sivvi	0	خصم إضافي 15% مع الكود STYLE على كل المشتريات
+AD	Danube	0	عروض رمضان وصلت! زورونا واستمتعوا بأقل الأسعار
+AD	Zain	0	اشترك في باقة الألعاب واحصل على شهر مجانًا
+AD	Zain-AD	0	عيش السرعة مع الجيل الخامس
+AD	McDonalds	0	وجبتين بـ 25 ريال لفترة محدودة، اطلب من التطبيق
+AD	Toyota	0	كامري 2027 بدون دفعة أولى وبدون فوائد، العرض حتى نهاية الشهر
+AD	Laser	0	باكج ليزر 6 جلسات بنصف السعر، احجزي الآن
+AD	Noon	0	11.11 is here: deals up to 80% off, shop now
+AD	Namshi	0	Extra 20% off with code NEW20. Ends tonight
+AD	Fitness	0	Join now and get 3 months free. Limited time offer
+AD	0561110001	0	عروض تنظيف خزانات ومكيفات بأقل الأسعار، للتواصل واتساب
+AD	0561110002	0	خصم 20% على نقل العفش داخل الرياض، اتصل الآن
+AD	Bank-AD	0	بطاقة ائتمانية بلا رسوم سنوية
+AD	Bookstore	0	تصفيات نهاية العام على جميع الكتب، خصومات حتى 60%
+AD	Hotel	0	إقامة ليلتين والثالثة مجانًا في إجازة منتصف العام، احجز الآن
+AD	Optics	0	اشتر نظارة واحصل على الثانية بنصف السعر
+AD	Honey	0	عسل سدر أصلي بسعر خاص وتوصيل مجاني لجميع المدن
+AD	Cafe	0	جرب مشروب الشتاء الجديد واستمتع بخصم 10%

@@ -58,6 +58,8 @@ class Prefs private constructor(ctx: Context) {
         _s.value = n
     }
 
+    /** Which sorting rules the messages in the index went through. */
+    var sorting: Int get() = p.getInt("sorting", 1); set(v) = p.edit().putInt("sorting", v).apply()
     /** Which shape the list rows were last built in; an older one is built again. */
     var rows: Int get() = p.getInt("rows", 1); set(v) = p.edit().putInt("rows", v).apply()
     /** True once every message on the phone has been copied into the index. */

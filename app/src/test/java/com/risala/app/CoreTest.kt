@@ -35,7 +35,7 @@ class CoreTest {
 
     /** The share of right answers on hand-written messages, and what matters more: nothing important is up for automatic deletion. */
     @Test fun sorting() {
-        val floor = mapOf("messages" to 0.97, "messages2" to 0.92, "messages3" to 0.85)
+        val floor = mapOf("messages" to 0.97, "messages2" to 0.92, "messages3" to 0.85, "messages4" to 0.97, "messages5" to 0.97, "messages6" to 0.97)
         for ((file, least) in floor) {
             val all = rows(file); var right = 0
             for (r in all) {
@@ -49,6 +49,15 @@ class CoreTest {
         }
     }
 
+    /** Only advertisements belong under Ads. When in doubt a message stays where it is seen: Companies or People. */
+    @Test fun onlyAdsAreUnderAds() {
+        val wrong = (listOf("messages") + (2..6).map { "messages$it" }).flatMap(::rows).filter { it[0] != "AD" && sorter.classify(it[1], it[3], it[2] == "1").cat == Cat.AD }
+        assertTrue(wrong.joinToString("\n") { it[3] }, wrong.isEmpty())
+        // The same words inside other words, and a receipt sent from an advertising name.
+        for (t in listOf("المنتج غير متوفر حاليا", "Do not forget the paper", "شركة النور المحدودة ترحب بك")) assertEquals(t, Cat.SERVICE, sorter.classify("Company", t, false).cat)
+        assertEquals(Cat.SERVICE, sorter.classify("Shop-AD", "تم استلام طلبك رقم 5512", false).cat); assertEquals(Cat.AD, sorter.classify("Shop-AD", "شيء جديد بانتظارك", false).cat)
+    }
+
     @Test fun codesAreFound() {
         fun code(s: String) = sorter.classify("Bank", s, false).code
         assertEquals("482916", code("رمز التحقق هو 482916 صالح لمدة 5 دقائق"))
@@ -59,7 +68,7 @@ class CoreTest {
         assertEquals("123456", code("Your WhatsApp code: 123-456"))
     }
 
-    @Test fun contactsAreNeverSortedAway() { for (f in listOf("messages", "messages2", "messages3")) for (r in rows(f)) assertEquals(Cat.PERSONAL, sorter.classify("0501234567", r[3], true).cat) }
+    @Test fun contactsAreNeverSortedAway() { for (f in listOf("messages", "messages2", "messages3", "messages4", "messages5", "messages6")) for (r in rows(f)) assertEquals(Cat.PERSONAL, sorter.classify("0501234567", r[3], true).cat) }
 
     @Test fun sortingIsFast() {
         val all = rows("messages"); repeat(20) { all.forEach { sorter.classify(it[1], it[3], false) } }

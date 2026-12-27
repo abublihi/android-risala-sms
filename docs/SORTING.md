@@ -3,14 +3,28 @@
 1. Blocked sender: silent, kept out of the tabs.
 2. A sender the user moved: the tab they chose.
 3. A saved contact, or a number the user has written to: People.
-4. Rules, in Arabic and English: signs of fraud (a link the sender would not use, a demand to pay, a borrowed name), a code next to a code word, ad wording and `-AD` senders, bank and delivery wording.
+4. Rules, in Arabic and English: signs of fraud (a link the sender would not use, a demand to pay, a borrowed name), a code next to a code word, signs of an advertisement, bank and delivery wording.
 5. What the rules leave open goes to a small model (32 KB, letter groups of 2–4), in `assets/model.bin`.
 
 The answer has a kind and `sure`. Only a rule can set `sure`; the model alone never can. Automatic deletion needs `sure`.
 
+## What counts as an advertisement
+
+Only advertisements belong under Ads. When in doubt the message stays in Companies or People, where it is seen.
+
+- Phrases have weights and are matched as whole words («وفر» is not found in «متوفر»). One ordinary word («عرض», «مجانًا», "free") is never enough.
+- Words about something that happened to the reader (a payment, an order, an appointment, a balance, a fraud warning) weigh against it.
+- A sender ending in `-AD` is an advertiser, but its receipts and codes are not advertisements.
+- A private number must also ask to be answered (a link, a number, «اتصل»).
+- The model never puts a message under Ads without such a phrase.
+
+When the rules change, raise `Classifier.RULES`: the app then sorts the messages it already has again, except from senders the user moved.
+
 ## Known limits
 
-Measured on invented messages (`app/src/test/resources`): 77 of 77, 37 of 38, and 30 of 34 on the hardest set. All misses are ads left in Companies or People. Real messages have not been measured yet.
+`app/src/test/resources` holds 365 invented messages in six sets; 295 of them are not advertisements, and none may land in Ads (`CoreTest.onlyAdsAreUnderAds`). `messages6` was written after the rules, to measure them: before the last correction 1 of its 62 was wrong, with the old rules 9. Some advertisements are missed and stay in Companies.
+
+The rules were also tried on public collections of real texts in English (not kept here): none of 4,827 personal messages went to Ads. Real messages in Arabic have not been measured.
 
 ## Changing it
 
