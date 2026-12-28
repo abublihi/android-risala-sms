@@ -80,6 +80,16 @@ class CoreTest {
         assertEquals("123456", code("Your WhatsApp code: 123-456"))
     }
 
+    /** A message that is only a number, reported from a real phone (the number is made up). */
+    @Test fun aNumberAloneIsACode() {
+        for ((text, code) in listOf("305172" to "305172", "4821" to "4821", "٣٠٥١٧٢" to "305172", " 305-172 \n" to "305172", "`305172`" to "305172", "\u200f305172." to "305172", "30517264" to "30517264"))
+            for (from in listOf("Bank", "Shop-AD", "700123")) { val v = sorter.classify(from, text, false); assertEquals("$from: $text", Cat.CODE, v.cat); assertEquals(code, v.code); assertTrue("never deleted by itself", !v.sure) }
+        assertEquals(Cat.CODE, sorter.classify("+966500000009", "4821", false).cat)
+        // From a contact, or someone the user answers, a number is part of a chat.
+        assertEquals(Cat.PERSONAL, sorter.classify("0500000009", "4821", true).cat); assertEquals(Cat.PERSONAL, sorter.classify("0500000009", "305172", false, replied = true).cat)
+        for (t in listOf("12", "150", "0500000001", "4821234", "50%", "1,500.00", "10:30", "28/12/2026", "2500 SAR", "+966112345678")) assertTrue(t, sorter.classify("0500000009", t, false).cat != Cat.CODE)
+    }
+
     @Test fun contactsAreNeverSortedAway() { for (f in listOf("messages", "messages2", "messages3", "messages4", "messages5", "messages6")) for (r in rows(f)) assertEquals(Cat.PERSONAL, sorter.classify("0501234567", r[3], true).cat) }
 
     @Test fun sortingIsFast() {

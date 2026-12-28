@@ -38,7 +38,7 @@ data class Verdict(
 class Classifier(private val model: TextModel? = null) {
     companion object {
         /** Goes up when the rules change, so that messages already in the index are sorted again. */
-        const val RULES = 3
+        const val RULES = 4
     }
 
     private val rLink = Regex("""(?:https?://|www\.)[^\s<>"«»]+|\b(?:[a-z0-9-]{1,40}\.)+(?:com|net|org|sa|ae|kw|qa|bh|om|eg|jo|io|co|me|ly|gl|xyz|top|info|click|link|site|online|shop|store|app|live|vip|icu|cc|ru|cn|tk|ml|ga|cf|buzz|club|example|page|dev|us|uk|to|gd|gy|at)\b(?:/[^\s<>"«»]*)?""")
@@ -170,7 +170,7 @@ class Classifier(private val model: TextModel? = null) {
         if (apptWords.any(bare)) flags = flags or Flag.APPOINTMENT
         if (doneWords.any(bare)) flags = flags or Flag.DELIVERED
 
-        if (rule != null) return Verdict(rule, true, flags, if (rule == Cat.CODE) findCode(bare)?.first else null)
+        if (rule != null) return Verdict(rule, true, flags, if (rule == Cat.CODE) findCode(bare)?.first ?: alone(bare) else null)
         if (contact || replied) return Verdict(Cat.PERSONAL, true, flags)
 
         val a = address.trim()
@@ -178,6 +178,10 @@ class Classifier(private val model: TextModel? = null) {
         val digits = a.count { it.isDigit() }
         val business = named || digits in 1..6
         val up = a.uppercase()
+
+        // Nothing but a number. Without a word to confirm it, it is never deleted by itself; seven digits or more from
+        // a private number may be a phone number.
+        alone(bare)?.takeIf { business || it.length <= 6 }?.let { return Verdict(Cat.CODE, false, flags, it) }
 
         // Saudi rule: a sender that advertises ends in -AD (some networks put it first, or with a space).
         val adSender = named && (up.endsWith("-AD") || up.endsWith(" AD") || up.startsWith("AD-") || up.startsWith("AD "))
@@ -220,6 +224,10 @@ class Classifier(private val model: TextModel? = null) {
     }
 
     private fun host(link: String) = link.removePrefix("https://").removePrefix("http://").removePrefix("www.").substringBefore('/').substringBefore('?').substringBefore(':')
+
+    /** A message that is nothing but a number: 248450, 4821, 248-450. Not a price, a time, a percentage or a phone number. */
+    private val rAlone = Regex("""^[\s\p{Cf}.:#*<>"'`-]*(\d{4,8}|\d{3}[ -]\d{3,4}|\d{4}[ -]\d{4})[\s\p{Cf}.*<>"'`-]*$""")
+    private fun alone(t: String): String? = rAlone.find(t)?.groupValues?.get(1)?.filter { it in '0'..'9' }
 
     /** The code and whether the words around it leave no doubt. */
     private fun findCode(t: String): Pair<String, Boolean>? {
