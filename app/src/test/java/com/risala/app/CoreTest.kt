@@ -80,6 +80,19 @@ class CoreTest {
         assertEquals("123456", code("Your WhatsApp code: 123-456"))
     }
 
+    /** A purchase code written as a list, with no space after the colon. Reported from a real phone; the numbers are made up. */
+    @Test fun codesInBankLists() {
+        for (code in listOf("305172", "4821", "1446")) for (card in listOf("1234", "**1234", "1234;مدى")) for (amount in listOf("SAR 150", "SAR 1,250.00", "5000")) for (from in listOf("AlRajhiBank", "Bank-AD", "8001240000")) {
+            val v = sorter.classify(from, "ننصح بعدم مشاركة الرمز لحمايتك من الاحتيال\nالرمز:$code\nبطاقة:$card\nمبلغ:$amount\nلدى:Noon\nفي:26/12/29 21:01", false)
+            assertEquals("$from $code $card $amount", Cat.CODE, v.cat); assertEquals(code, v.code)
+        }
+        assertEquals("305172", sorter.classify("Bank", "بطاقة:1234\nمبلغ:SAR 90\nالرمز:305172", false).code); assertEquals("305172", sorter.classify("Bank", "Code:305172\nCard:1234\nAmount:5000", false).code)
+        // The same list without a code: a receipt, even when it warns about codes.
+        for (t in listOf("شراء\nبطاقة:1234\nمبلغ:SAR 90\nلدى:Noon\nفي:26/12/29 21:01", "شراء إنترنت\nبطاقة:1234\nمبلغ:5000\nلا تشارك الرمز مع أحد", "حوالة واردة\nمن:4321\nالى:1234\nمبلغ:SAR 500")) {
+            val v = sorter.classify("AlRajhiBank", t, false); assertEquals(t, Cat.SERVICE, v.cat); assertEquals(null, v.code)
+        }
+    }
+
     /** A message that is only a number, reported from a real phone (the number is made up). */
     @Test fun aNumberAloneIsACode() {
         for ((text, code) in listOf("305172" to "305172", "4821" to "4821", "٣٠٥١٧٢" to "305172", " 305-172 \n" to "305172", "`305172`" to "305172", "\u200f305172." to "305172", "30517264" to "30517264"))

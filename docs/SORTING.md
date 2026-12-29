@@ -8,6 +8,10 @@
 
 The answer has a kind and `sure`. Only a rule can set `sure`; the model alone never can. Automatic deletion needs `sure`.
 
+## Codes in a bank's list
+
+«الرمز:305172» is a code also without a space after the colon. Numbers with another name in the same list («بطاقة:», «مبلغ:», «من:») are never taken for it, and a receipt that only warns about codes stays a receipt.
+
 ## A number alone
 
 A message that is nothing but a number of 4 to 8 digits is a code, also without a word like «رمز» (4 to 6 digits from a private number). From a contact, or someone the user has answered, it stays in the chat. No word confirms it, so it is never deleted automatically.

@@ -38,7 +38,7 @@ data class Verdict(
 class Classifier(private val model: TextModel? = null) {
     companion object {
         /** Goes up when the rules change, so that messages already in the index are sorted again. */
-        const val RULES = 4
+        const val RULES = 5
     }
 
     private val rLink = Regex("""(?:https?://|www\.)[^\s<>"«»]+|\b(?:[a-z0-9-]{1,40}\.)+(?:com|net|org|sa|ae|kw|qa|bh|om|eg|jo|io|co|me|ly|gl|xyz|top|info|click|link|site|online|shop|store|app|live|vip|icu|cc|ru|cn|tk|ml|ga|cf|buzz|club|example|page|dev|us|uk|to|gd|gy|at)\b(?:/[^\s<>"«»]*)?""")
@@ -48,7 +48,7 @@ class Classifier(private val model: TextModel? = null) {
     private val oddTlds = setOf("xyz", "top", "click", "link", "site", "online", "icu", "cc", "ru", "cn", "tk", "ml", "ga", "cf", "buzz", "club", "vip", "live", "info", "example", "page")
     private val rPhone = Regex("""(?<![\d.])(?:\+?\d{1,3}[ -]?)?(?:05\d|5\d|0?1[1-9]|9200|800|0\d{2,3})[ -]?\d{3}[ -]?\d{3,4}(?![\d.])""")
     private val rAmount = Regex("""(?:\b(?:sar|sr|usd|aed|kwd|qar|bhd|omr|egp|jod|eur|gbp)\b\.? ?|[$€£﷼] ?)\d[\d,.]*|\d[\d,.]* ?(?:ريال|ر\.س|رس\b|درهم|دينار|جنيه|دولار|يورو|هلله|﷼|(?:sar|sr|usd|aed|kwd|qar|bhd|omr|egp|jod|eur|gbp)\b)""")
-    private val rCode = Regex("""(?<![\w.,/:*#+-])(?:[a-z]{1,2}-)?(\d{3}[ -]\d{3}|\d{4,8})(?![\d/:*]|[.,]\d|-\d{2,})""")
+    private val rCode = Regex("""(?<![\w.,/*#+-])(?<!\d:)(?:[a-z]{1,2}-)?(\d{3}[ -]\d{3}|\d{4,8})(?![\d/:*]|[.,]\d|-\d{2,})""")
 
     private class Words(vararg words: String) {
         private val list = words.map { Norm.text(it) }
@@ -229,10 +229,16 @@ class Classifier(private val model: TextModel? = null) {
     private val rAlone = Regex("""^[\s\p{Cf}.:#*<>"'`-]*(\d{4,8}|\d{3}[ -]\d{3,4}|\d{4}[ -]\d{4})[\s\p{Cf}.*<>"'`-]*$""")
     private fun alone(t: String): String? = rAlone.find(t)?.groupValues?.get(1)?.filter { it in '0'..'9' }
 
+    /** «بطاقة:1234», «مبلغ:5000»: in a bank's list these numbers have a name of their own and are not the code. */
+    private val rOtherLabel = Regex("""(?:^|[^\p{L}])(?:(?:ال|لل)?(?:بطاقه|مبلغ|حساب|رصيد|مرجع|قسط|متبقي|رسوم|فاتوره|عمليه)|بطاقتك|حسابك|من|الي|لدي|في|card|amount|account|balance|from|to|at|ref|reference) ?: ?$""")
+    /** «لا تشارك الرمز»: what a company says beside a one-time code. */
+    private val keepSecret = Words("عدم مشاركة", "لا تشارك", "لا تشاركه", "لا تشاركها", "عدم الإفصاح", "لا تفصح", "do not share", "don't share", "never share")
+
     /** The code and whether the words around it leave no doubt. */
     private fun findCode(t: String): Pair<String, Boolean>? {
-        val strong = codeStrong.any(t) || pickup.any(t)
-        if (!strong && !codeWeak.any(t)) return null
+        val weak = codeWeak.any(t)
+        val strong = codeStrong.any(t) || pickup.any(t) || (weak && keepSecret.any(t))
+        if (!strong && !weak) return null
         val money = rAmount.findAll(t).map { it.range }.toList()
         val phones = rPhone.findAll(t).map { it.range }.toList()
         var best: Pair<String, Int>? = null
@@ -241,6 +247,7 @@ class Classifier(private val model: TextModel? = null) {
             if (money.any { g.range.first in it } || phones.any { g.range.first in it }) continue
             val before = t.substring((g.range.first - 22).coerceAtLeast(0), g.range.first).let { b -> b.substring(b.indexOfLast { it in '0'..'9' } + 1) }
             if (notCode.any(before) && !codeStrong.any(before) && !codeWeak.any(before.takeLast(10))) continue
+            if (rOtherLabel.containsMatchIn(before)) continue
             val v = g.value.filter { it.isDigit() }
             // A year next to a date is not a code unless the word «رمز» is right beside it.
             val near = minOf(codeStrong.nearest(t, g.range), codeWeak.nearest(t, g.range), pickup.nearest(t, g.range))
