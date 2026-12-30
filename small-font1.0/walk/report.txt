@@ -1,0 +1,65 @@
+small-font1.0
+Problems: 0
+Steps that could not run: 0
+Listed (shortened, not a failure): 52
+
+== CHECKED
+ok: nothing is deleted by itself unless asked
+ok: the user turns both on
+ok: nothing is deleted by itself unless asked
+ok: the user turns both on
+
+== SHORTENED
+ar-01-chats · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [202,1371 632×63]
+ar-01-chats · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [247,1803 587×63]
+ar-01-chats-2 · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [247,454 587×63]
+ar-01-chats-2 · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [48,670 786×63]
+ar-01-chats-2 · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [48,1576 786×63]
+ar-01-chats-hijri · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [247,454 587×63]
+ar-01-chats-hijri · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [48,670 786×63]
+ar-01-chats-hijri · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [48,1576 786×63]
+ar-01-chats-gregorian · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [247,454 587×63]
+ar-01-chats-gregorian · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [48,670 786×63]
+ar-01-chats-gregorian · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [48,1576 786×63]
+ar-01-filter · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [247,622 587×63]
+ar-01-filter · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [48,838 786×63]
+ar-01-filter · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [48,1744 786×63]
+ar-01-people · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [247,1065 587×63]
+ar-01-people · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [48,1281 786×63]
+ar-01-more · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [202,1371 632×63]
+ar-01-more · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [247,1803 587×63]
+ar-02-companies · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [204,566 606×61]
+ar-02-companies · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [96,915 714×61]
+ar-02-companies · shortened: «اجتماع أولياء الأمور يوم الاثنين الساعة السابعة مساءً»  at [96,1818 714×61]
+ar-02-companies-2 · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [96,554 714×61]
+ar-02-companies-2 · shortened: «اجتماع أولياء الأمور يوم الاثنين الساعة السابعة مساءً»  at [96,1457 714×61]
+ar-04-ads · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [270,566 552×61]
+ar-19-chats-five-tabs · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [202,1371 632×63]
+ar-19-chats-five-tabs · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [247,1803 587×63]
+en-01-chats · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [246,1443 658×63]
+en-01-chats · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [246,1875 512×45]
+en-01-chats-2 · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [246,526 512×63]
+en-01-chats-2 · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [246,742 786×63]
+en-01-chats-2 · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [246,1648 786×63]
+en-01-chats-hijri · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [246,454 512×63]
+en-01-chats-hijri · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [246,670 786×63]
+en-01-chats-hijri · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [246,1576 786×63]
+en-01-chats-gregorian · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [246,454 512×63]
+en-01-chats-gregorian · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [246,670 786×63]
+en-01-chats-gregorian · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [246,1576 786×63]
+en-01-filter · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [246,694 512×63]
+en-01-filter · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [246,910 786×63]
+en-01-filter · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [246,1816 786×63]
+en-01-people · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [246,1137 512×63]
+en-01-people · shortened: «وصلت الصور، شكرًا لك https://example.com/album»  at [246,1353 786×63]
+en-01-more · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [246,1443 658×63]
+en-01-more · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [246,1875 512×45]
+en-02-companies · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [270,566 714×61]
+en-02-companies · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [270,915 714×61]
+en-02-companies · shortened: «اجتماع أولياء الأمور يوم الاثنين الساعة السابعة مساءً»  at [270,1818 714×61]
+en-02-companies-2 · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [270,554 714×61]
+en-02-companies-2 · shortened: «اجتماع أولياء الأمور يوم الاثنين الساعة السابعة مساءً»  at [270,1457 714×61]
+en-04-ads · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [258,566 552×61]
+en-19-chats-five-tabs · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [246,1443 658×63]
+en-19-chats-five-tabs · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [246,1875 512×45]
+

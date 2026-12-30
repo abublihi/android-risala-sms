@@ -1,0 +1,22 @@
+phone-more-font1.0
+Problems: 0
+Steps that could not run: 0
+Listed (shortened, not a failure): 7
+
+== CHECKED
+ok: writing is on the lower half (1229 of 2340)
+ok: unsent text stays
+ok: 06-other-side: the new message is still there (1811x2176)
+ok: 07-back: the new message is still there (1080x2340)
+ok: 09-find-other-side: the search is still there
+ok: 10-find-back: the search is still there
+
+== SHORTENED
+06-other-side · shortened: «خصم ٣٠٪ على غرف النوم حتى نهاية الأسبوع»  at [1018,1468 336×58]
+06-other-side · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [1060,1866 294×58]
+06-other-side · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [876,2065 478×58]
+11-hurry · shortened: «شحنتك معلقة، ادفع الرسوم عبر http://track-pay.example خلال ٢»  at [228,1887 626×58]
+11-hurry · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [44,2086 810×58]
+11-tabs · shortened: «شراء بمبلغ 84.00 ريال من بطاقة مدى *4432 لدى بقالة الحي»  at [188,550 644×55]
+11-tabs · shortened: «شحنتك رقم 7788120034 مع المندوب، وسيتم تسليمها اليوم»  at [88,870 744×55]
+

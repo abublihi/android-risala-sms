@@ -1,0 +1,11 @@
+phone-more-font1.0
+Problems: 0
+Steps that could not run: 0
+Listed (shortened, not a failure): 0
+
+== CHECKED
+ok: the app is not the main one
+ok: the phone asked one thing after another (3)
+ok: still not the main one, and nothing deletes itself
+ok: it says that another app receives the messages
+
