@@ -19,6 +19,7 @@ import com.risala.app.data.Pictures
 import com.risala.app.data.Sched
 import com.risala.app.data.St
 import com.risala.app.sms.Mms
+import com.risala.app.core.Cat
 import com.risala.app.sms.Notifier
 import com.risala.app.sms.Sender
 import com.risala.app.ui.Page
