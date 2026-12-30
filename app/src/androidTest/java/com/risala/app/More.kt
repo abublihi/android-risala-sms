@@ -136,8 +136,8 @@ class More {
             n.actions.first { it.title == "تمييز كمقروء" }.actionIntent.send()
             h.until("the code to be read") { isRead(code.id) }; h.until("its notification to go") { codes().isEmpty() }
             h.ok("the notice stays unread, with its notification", !isRead(bill.id) && nm.activeNotifications.any { it.notification.extras.getCharSequence("android.title").toString() == "NotiBank" })
-            val next = arrive("Your login OTP is 622779 and expires in 5 minutes."); h.until("the next code") { codes().size == 1 }
-            h.ok("an early code keeps the message's own text", codes().first().extras.getCharSequence("android.text").toString().startsWith("Your login OTP is 622779"))
+            val next = arrive("Your login OTP is 305948 and expires in 5 minutes."); h.until("the next code") { codes().size == 1 }
+            h.ok("an early code keeps the message's own text", codes().first().extras.getCharSequence("android.text").toString().startsWith("Your login OTP is 305948"))
             androidx.test.uiautomator.UiDevice.getInstance(h.inst).openNotification(); Thread.sleep(2500); h.raw("11-code-notification"); androidx.test.uiautomator.UiDevice.getInstance(h.inst).pressBack(); Thread.sleep(800)
             codes().first().actions.first { it.title == "نسخ الرمز" }.actionIntent.send(); h.until("copied is read too") { isRead(next.id) }; h.ok("copying leaves the notice alone too", !isRead(bill.id))
         }
