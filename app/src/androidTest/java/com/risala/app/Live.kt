@@ -37,7 +37,8 @@ class Live {
         h.step("02-notifications", false) {
             h.until("notifications") { nm.activeNotifications.size >= 2 }
             val all = nm.activeNotifications.map { it.notification }
-            h.ok("the code's notification can copy it", all.any { n -> n.actions?.any { it.title == "نسخ الرمز" } == true }); h.ok("the lock screen version hides the text", all.all { it.publicVersion?.extras?.getCharSequence("android.text")?.contains("739104") != true })
+            h.ok("the code's notification can copy it", all.any { n -> n.actions?.any { it.title == "نسخ الرمز" } == true }); h.ok("and mark it as read", all.any { n -> n.actions?.map { it.title.toString() } == listOf("نسخ الرمز", "تمييز كمقروء") })
+            h.ok("a title is the sender, not the code", all.none { n -> n.extras.getCharSequence("android.title").toString().let { "739104" in it || "٧٣٩١٠٤" in it } }); h.ok("the lock screen version hides the text", all.all { it.publicVersion?.extras?.getCharSequence("android.text")?.contains("739104") != true })
             UiDevice.getInstance(h.inst).openNotification(); Thread.sleep(2500); h.shot("02-notifications", false); UiDevice.getInstance(h.inst).pressBack(); Thread.sleep(800)
         }
         h.step("03-codes") { h.vm { it.pick(com.risala.app.ui.Tab.CODES) }; h.until("the new code") { h.shows("٧٣٩ ١٠٤") } }

@@ -121,6 +121,26 @@ class More {
             h.until("the notification to go") { nm.activeNotifications.none { it.notification.actions?.any { x -> x.remoteInputs?.isNotEmpty() == true } == true } }; h.ok("and the notification goes", true)
         }
 
+        // ---- a code can be marked as read, and that touches nothing else from the same sender
+        nm.cancelAll()
+        h.step("11-code-read", false) {
+            fun arrive(text: String) = runBlocking { st.receive("NotiBank", text, System.currentTimeMillis(), 0, -1).msg!!.also { Notifier.arrived(st, it) } }
+            fun isRead(id: Long) = runBlocking { st.dao.get(id)?.read } == true
+            fun codes() = nm.activeNotifications.map { it.notification }.filter { n -> n.actions?.any { it.title == "نسخ الرمز" } == true }
+            val bill = arrive("شراء\nبطاقة:1234\nمبلغ:SAR 90\nلدى:Noon"); val code = arrive("ننصح بعدم مشاركة الرمز لحمايتك من الاحتيال\nالرمز:305172\nبطاقة:1234\nمبلغ:SAR 90")
+            h.ok("one is a notice, the other a code", bill.cat == Cat.SERVICE.id && code.cat == Cat.CODE.id && code.code == "305172")
+            h.until("both notifications") { codes().size == 1 && nm.activeNotifications.size >= 2 }
+            val n = codes().first(); h.ok("the title is the sender", n.extras.getCharSequence("android.title").toString() == "NotiBank", n.extras.getCharSequence("android.title"))
+            h.ok("a late code shows in the folded text", n.extras.getCharSequence("android.text").toString() == "الرمز: ٣٠٥١٧٢", n.extras.getCharSequence("android.text"))
+            n.actions.first { it.title == "تمييز كمقروء" }.actionIntent.send()
+            h.until("the code to be read") { isRead(code.id) }; h.until("its notification to go") { codes().isEmpty() }
+            h.ok("the notice stays unread, with its notification", !isRead(bill.id) && nm.activeNotifications.any { it.notification.extras.getCharSequence("android.title").toString() == "NotiBank" })
+            val next = arrive("Your login OTP is 622779 and expires in 5 minutes."); h.until("the next code") { codes().size == 1 }
+            h.ok("an early code keeps the message's own text", codes().first().extras.getCharSequence("android.text").toString().startsWith("Your login OTP is 622779"))
+            androidx.test.uiautomator.UiDevice.getInstance(h.inst).openNotification(); Thread.sleep(2500); h.raw("11-code-notification"); androidx.test.uiautomator.UiDevice.getInstance(h.inst).pressBack(); Thread.sleep(800)
+            codes().first().actions.first { it.title == "نسخ الرمز" }.actionIntent.send(); h.until("copied is read too") { isRead(next.id) }; h.ok("copying leaves the notice alone too", !isRead(bill.id))
+        }
+
         // ---- a message for later: seen, cancelled, sent once at its time
         nm.cancelAll(); Thread.sleep(6000) // the notification that came down over the title goes
         h.step("12-waiting") { runBlocking { Sender.schedule(st, Sched(address = fahad, body = "تهنئة العيد", at = System.currentTimeMillis() + 86_400_000L, sub = -1)) }; h.until("the waiting message") { h.shows("تهنئة العيد") } }

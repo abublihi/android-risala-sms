@@ -359,7 +359,22 @@ class Store private constructor(val ctx: Context) {
             runCatching { ctx.contentResolver.update(Telephony.Mms.CONTENT_URI, cv, "thread_id = $thread AND read = 0", null) }
         }
     }
-    suspend fun markCatRead(cat: Cat) = withContext(Dispatchers.IO) { val ts = dao.threadsUnread(cat.id); if (ts.isNotEmpty()) { dao.markCatRead(cat.id); rebuild(ts) } }
+    suspend fun markCatRead(cat: Cat) = markRead(dao.threadsUnread(cat.id), cat)
+
+    /** Only this kind of message in these chats: a code that was used does not make the bank's other messages read. */
+    suspend fun markRead(threads: List<Long>, cat: Cat) = withContext(Dispatchers.IO) {
+        for (ts in threads.chunked(400)) {
+            val list = dao.unreadIn(ts, cat.id)
+            if (list.isEmpty()) continue
+            val cv = ContentValues().apply { put("read", 1); put("seen", 1) }
+            for (part in list.chunked(200)) {
+                dao.markIdsRead(part.map { it.id })
+                for ((mms, group) in part.filter { it.provId > 0 }.groupBy { it.mms })
+                    runCatching { ctx.contentResolver.update(if (mms) Telephony.Mms.CONTENT_URI else Telephony.Sms.CONTENT_URI, cv, "_id IN (${group.joinToString { it.provId.toString() }})", null) }
+            }
+            rebuild(ts)
+        }
+    }
 
     suspend fun delete(list: List<IdProv>) = withContext(Dispatchers.IO) {
         for (part in list.chunked(200)) {

@@ -131,8 +131,8 @@ interface MsgDao {
     // ---- writing
     @Insert(onConflict = OnConflictStrategy.IGNORE) suspend fun insert(list: List<Msg>): List<Long>
     @Query("UPDATE msg SET read = 1 WHERE threadId = :t AND read = 0") suspend fun markRead(t: Long): Int
-    @Query("UPDATE msg SET read = 1 WHERE id = :id") suspend fun markOneRead(id: Long)
-    @Query("UPDATE msg SET read = 1 WHERE cat = :cat AND read = 0") suspend fun markCatRead(cat: Int)
+    @Query("SELECT id, provId, mms FROM msg WHERE cat = :cat AND read = 0 AND threadId IN (:ts)") suspend fun unreadIn(ts: List<Long>, cat: Int): List<IdProv>
+    @Query("UPDATE msg SET read = 1 WHERE id IN (:ids)") suspend fun markIdsRead(ids: List<Long>)
     @Query("SELECT COUNT(*) FROM msg WHERE cat = :cat AND read = 0 AND mine = 0") fun unreadIn(cat: Int): Flow<Int>
     @Query("UPDATE msg SET star = :on WHERE id = :id") suspend fun star(id: Long, on: Boolean)
     @Query("UPDATE msg SET status = :s WHERE provId = :prov AND mms = :mms") suspend fun status(prov: Long, mms: Boolean, s: Int)

@@ -23,6 +23,7 @@ import androidx.core.graphics.drawable.IconCompat
 import com.risala.app.MainActivity
 import com.risala.app.R
 import com.risala.app.core.Cat
+import com.risala.app.core.Norm
 import com.risala.app.data.Msg
 import com.risala.app.data.Store
 import kotlinx.coroutines.launch
@@ -30,6 +31,8 @@ import kotlinx.coroutines.launch
 object Notifier {
     private const val CHATS = "chats"; private const val CODES = "codes"; private const val SERVICES = "services"; private const val BAD = "suspicious"
     private const val REPLY = "reply"
+    /** How far into a text a code may stand and still be seen in a folded notification. */
+    private const val EARLY = 30
 
     fun channels(st: Store) {
         val nm = st.ctx.getSystemService(NotificationManager::class.java) ?: return
@@ -47,7 +50,7 @@ object Notifier {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
     private fun act(ctx: Context, action: String, m: Msg, mutable: Boolean = false) = PendingIntent.getBroadcast(
-        ctx, 0, Intent(ctx, ActionReceiver::class.java).setAction(action).setData(Uri.parse("risala://act/$action/${m.id}/${m.threadId}")).putExtra("address", m.address).putExtra("code", m.code).putExtra("sub", m.sub),
+        ctx, 0, Intent(ctx, ActionReceiver::class.java).setAction(action).setData(Uri.parse("risala://act/$action/${m.id}/${m.threadId}")).putExtra("address", m.address).putExtra("code", m.code).putExtra("sub", m.sub).putExtra("cat", m.cat),
         PendingIntent.FLAG_UPDATE_CURRENT or if (mutable && Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else if (mutable) 0 else PendingIntent.FLAG_IMMUTABLE,
     )
 
@@ -75,18 +78,21 @@ object Notifier {
             .setContentIntent(open(ctx, m)).setWhen(m.date).setShowWhen(true).setGroup("t${m.threadId}")
             .setVisibility(when (s.lockScreen) { 1 -> NotificationCompat.VISIBILITY_PUBLIC; 2 -> NotificationCompat.VISIBILITY_SECRET; else -> NotificationCompat.VISIBILITY_PRIVATE })
             .setPublicVersion(public)
+        val read = NotificationCompat.Action.Builder(0, l.t("Mark as read", "تمييز كمقروء"), act(ctx, "read", m)).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ).setShowsUserInterface(false).build()
         if (cat == Cat.CODE && m.code != null) {
-            b.setContentTitle(l.num(m.code) + " · " + name).setContentText(m.body).setStyle(NotificationCompat.BigTextStyle().bigText(m.body))
-                .addAction(0, l.t("Copy code", "نسخ الرمز"), act(ctx, "copy", m))
+            // The title is who sent it. Folded, only the start of the text shows, so a code that comes later is put there.
+            val early = Norm.text(m.body).indexOf(m.code) in 0..EARLY
+            b.setContentTitle(name).setContentText(if (early) m.body else l.t("Code: ", "الرمز: ") + l.num(m.code)).setStyle(NotificationCompat.BigTextStyle().bigText(m.body))
+                .addAction(0, l.t("Copy code", "نسخ الرمز"), act(ctx, "copy", m)).addAction(read)
         } else if (cat == Cat.PERSONAL) {
             val p = Person.Builder().setName(name).setKey(m.key).apply { face?.let { setIcon(IconCompat.createWithBitmap(it)) } }.build()
             val me = Person.Builder().setName(l.t("You", "أنت")).build()
             b.setCategory(NotificationCompat.CATEGORY_MESSAGE).setContentTitle(name).setContentText(body)
                 .setStyle(NotificationCompat.MessagingStyle(me).addMessage(body, m.date, p))
                 .addAction(NotificationCompat.Action.Builder(0, l.t("Reply", "رد"), act(ctx, REPLY, m, true)).addRemoteInput(RemoteInput.Builder("text").setLabel(l.t("Message", "الرسالة")).build()).setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY).build())
-                .addAction(0, l.t("Mark as read", "تمت القراءة"), act(ctx, "read", m))
+                .addAction(read)
         } else {
-            b.setContentTitle(name).setContentText(body).setStyle(NotificationCompat.BigTextStyle().bigText(body)).addAction(0, l.t("Mark as read", "تمت القراءة"), act(ctx, "read", m))
+            b.setContentTitle(name).setContentText(body).setStyle(NotificationCompat.BigTextStyle().bigText(body)).addAction(read)
         }
         face?.let(b::setLargeIcon)
         NotificationManagerCompat.from(ctx).notify(id(m.threadId, cat), b.build())
@@ -121,7 +127,6 @@ object Notifier {
     class ActionReceiver : BroadcastReceiver() {
         override fun onReceive(ctx: Context, i: Intent) {
             val st = Store.get(ctx)
-            val id = i.data?.pathSegments?.getOrNull(1)?.toLongOrNull() ?: return
             val thread = i.data?.pathSegments?.getOrNull(2)?.toLongOrNull() ?: return
             val p = goAsync()
             when (i.action) {
@@ -131,9 +136,14 @@ object Notifier {
             val address = i.getStringExtra("address")
             st.launch {
                 try {
-                    if (i.action == "copy") { st.dao.markOneRead(id); st.rebuild(listOf(thread)) } else st.markRead(thread)
-                    if (i.action == REPLY && !text.isNullOrBlank() && address != null) Sender.send(st, address, text, i.getIntExtra("sub", -1))
-                    clear(ctx, thread)
+                    if (i.action == REPLY) {
+                        st.markRead(thread)
+                        if (!text.isNullOrBlank() && address != null) Sender.send(st, address, text, i.getIntExtra("sub", -1))
+                        clear(ctx, thread)
+                    } else {
+                        val cat = Cat.of(i.getIntExtra("cat", 0))
+                        st.markRead(listOf(thread), cat); NotificationManagerCompat.from(ctx).cancel(id(thread, cat))
+                    }
                 } finally { p.finish() }
             }
         }
